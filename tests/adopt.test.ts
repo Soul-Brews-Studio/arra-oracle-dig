@@ -5,9 +5,8 @@ import { describe, expect, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ARRA_DIR, migrationStatements, root } from './helpers.ts';
+import { ARRA_DIR, arra, hostDbOf, migrationStatements, root } from './helpers.ts';
 import { coreDb, loadPlugin, tempDir } from './rig.ts';
-import { closeDb, openDb } from '../dig-db.ts';
 import { getFinding, insertEvidence, insertFinding } from '../dig-store.ts';
 
 const DIG = ['oracle_findings', 'oracle_finding_evidence'];
@@ -32,8 +31,9 @@ describe('the migration is core\'s 0040, unchanged', () => {
 describe('adoption on a core-shaped database', () => {
   test('rows survive, schema is untouched, the ledger and both owner rows are written, core\'s journal is untouched', async () => {
     const sqlite = await coreDb(join(tempDir(), 'oracle.db'));
-    insertFinding({ subject: 'before adoption', dugBy: 'a', asOfTs: 1, confidence: 0.5, id: 'f-1' }, sqlite);
-    insertEvidence({ findingId: 'f-1', kind: 'web', webUrl: 'https://example.test' }, sqlite);
+    const before = hostDbOf(sqlite);
+    insertFinding(before, { subject: 'before adoption', dugBy: 'a', asOfTs: 1, confidence: 0.5, id: 'f-1' });
+    insertEvidence(before, { findingId: 'f-1', kind: 'web', webUrl: 'https://example.test' });
     const schemaBefore = schemaOf(sqlite);
     const journalBefore = sqlite.prepare('SELECT * FROM __drizzle_migrations ORDER BY id').all();
     const rowsBefore = [sqlite.prepare('SELECT * FROM oracle_findings').all(), sqlite.prepare('SELECT * FROM oracle_finding_evidence').all()];
@@ -72,23 +72,29 @@ describe('adoption on a core-shaped database', () => {
   });
 });
 
-describe('the foreign key survives adoption (plugin\'s own handle, foreign_keys = ON)', () => {
-  test('deleting a finding removes its evidence (ON DELETE CASCADE); an orphan evidence row is refused', async () => {
-    const dbFile = join(tempDir(), 'oracle.db');
-    const sqlite = await coreDb(dbFile);
+describe('the foreign key survives adoption (arra\'s own host.db, write: ["db"])', () => {
+  test('deleting a finding removes its evidence (ON DELETE CASCADE); an orphan evidence row is refused; the write guard lets the plugin through', async () => {
+    const sqlite = await coreDb(join(tempDir(), 'oracle.db'));
     await loadPlugin(sqlite);
-    process.env.ORACLE_DB_PATH = dbFile;
-    closeDb();
-    const finding = insertFinding({ subject: 'cascade', dugBy: 'a', asOfTs: 1, confidence: 0.5 });
-    insertEvidence({ findingId: finding.id, kind: 'web', webUrl: 'https://one.test' });
-    insertEvidence({ findingId: finding.id, kind: 'session', sessionId: 's1' });
-    expect(getFinding(finding.id)?.evidence).toHaveLength(2);
-    expect(() => insertEvidence({ findingId: 'missing', kind: 'web', webUrl: 'https://example.test' })).toThrow(/FOREIGN KEY|constraint/i);
+    const { createHostDb } = await arra('plugins/sdk/db.ts');
+    const db = createHostDb('oracle-dig', true); // what ctx.host.db is for this plugin: core's connection, writes limited to the tables it owns
+    const finding = insertFinding(db, { subject: 'cascade', dugBy: 'a', asOfTs: 1, confidence: 0.5 });
+    insertEvidence(db, { findingId: finding.id, kind: 'web', webUrl: 'https://one.test' });
+    insertEvidence(db, { findingId: finding.id, kind: 'session', sessionId: 's1' });
+    expect(getFinding(db, finding.id)?.evidence).toHaveLength(2);
+    expect(() => insertEvidence(db, { findingId: 'missing', kind: 'web', webUrl: 'https://example.test' })).toThrow(/FOREIGN KEY|constraint/i);
 
-    openDb().run('DELETE FROM oracle_findings WHERE id = ?', [finding.id]); // the plugin's own handle, not core's
+    db.run('DELETE FROM oracle_findings WHERE id = ?', [finding.id]);
 
     expect(count(sqlite, 'oracle_finding_evidence')).toBe(0);
     expect((sqlite.prepare("SELECT sql FROM sqlite_master WHERE name = 'oracle_finding_evidence'").get() as any).sql).toContain('REFERENCES oracle_findings(id) ON DELETE CASCADE');
-    closeDb();
+  });
+
+  test('host.db refuses what is not the plugin\'s: a core table, and any write without host.write', async () => {
+    const sqlite = await coreDb(join(tempDir(), 'oracle.db'));
+    await loadPlugin(sqlite);
+    const { createHostDb } = await arra('plugins/sdk/db.ts');
+    expect(() => createHostDb('oracle-dig', true).run('DELETE FROM oracle_documents')).toThrow();
+    expect(() => createHostDb('oracle-dig', false).run('DELETE FROM oracle_findings')).toThrow(/cannot write/);
   });
 });

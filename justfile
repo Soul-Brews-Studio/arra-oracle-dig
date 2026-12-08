@@ -14,7 +14,7 @@ check:
     ! rg -n "from ['\"](@/|@tools/|drizzle-orm)" --glob '!tests/**' --glob '*.{ts,mjs}' . || { echo "a plugin never imports arra's source or drizzle"; exit 1; }
     @echo "ok: files parse, plugin.json is JSON, no core imports"
 
-# hygiene, manifest, loader contract, adoption of core's tables (with the cascade FK), data layer and parity with core (needs ARRA_DIR)
+# hygiene, manifest, loader contract, adoption of core's tables (with the cascade FK), data layer and the golden replay of what core answered (needs ARRA_DIR)
 test:
     bun test --isolate tests/
 

@@ -1,12 +1,14 @@
-// dig-store.ts: the data layer of oracle_findings and oracle_finding_evidence, plain bun:sqlite. Core does the same with
-// Drizzle (src/plugins/oracle-dig/store.ts, list.ts, get.ts); the rows leave here in the SAME camelCase shape and key
-// order Drizzle gives them, so the JSON a route or tool answers is byte for byte what core answers.
-import type { Database } from 'bun:sqlite';
+// dig-store.ts: the data layer of oracle_findings and oracle_finding_evidence, plain SQL through ctx.host.db (needs
+// `host.write: ["db"]`; the two tables are the plugin's own). Core does the same with Drizzle (src/plugins/oracle-dig/
+// store.ts, list.ts, get.ts); the rows leave here in the SAME camelCase shape and key order Drizzle gives them, so the
+// JSON a route or tool answers is byte for byte what core answers. Every function takes the handle first.
 import { randomUUID } from 'node:crypto';
-import { openDb } from './dig-db.ts';
+import type { HostDb } from './plugin-sdk.d.ts';
 import type { Evidence, Finding, FindingWithEvidence, InsertEvidenceInput, InsertFindingInput, ListFindingsInput, ListFindingsResult } from './dig-types.ts';
 
 type Row = Record<string, unknown>;
+/** The three calls this file makes on ctx.host.db. */
+export type DigDb = Pick<HostDb, 'all' | 'get' | 'run'>;
 
 // [property, column] in the order of core's schema (src/db/oracle-dig-schema.ts): that order is the key order of every row.
 const FINDING_COLUMNS = [
@@ -44,41 +46,41 @@ function boundedInteger(value: number | undefined, fallback: number, min: number
   return Math.min(max, Math.max(min, Math.trunc(value!)));
 }
 
-export function insertFinding(input: InsertFindingInput, database: Database = openDb()): Finding {
+export function insertFinding(db: DigDb, input: InsertFindingInput): Finding {
   const now = Date.now();
   const id = input.id ?? randomUUID();
-  database.prepare(`INSERT INTO oracle_findings (${select(FINDING_COLUMNS)}) VALUES (${FINDING_COLUMNS.map(() => '?').join(', ')})`).run(
+  db.run(`INSERT INTO oracle_findings (${select(FINDING_COLUMNS)}) VALUES (${FINDING_COLUMNS.map(() => '?').join(', ')})`, [
     id, input.tenantId ?? 'default', requiredText(input.subject, 'subject'), input.relation ?? null, input.object ?? null,
     requiredText(input.dugBy, 'dugBy'), finiteNumber(input.asOfTs, 'asOfTs'), input.asOfCommit ?? null,
     finiteNumber(input.confidence, 'confidence'), input.topic ?? null, input.frictionScore ?? null, input.commissionedBy ?? null,
     input.iterations ?? 1, input.createdAt ?? now, input.updatedAt ?? now,
-  );
-  const row = database.prepare(`SELECT ${select(FINDING_COLUMNS)} FROM oracle_findings WHERE id = ?`).get(id) as Row | null;
+  ]);
+  const row = db.get<Row>(`SELECT ${select(FINDING_COLUMNS)} FROM oracle_findings WHERE id = ?`, [id]);
   if (!row) throw new Error(`Failed to insert finding: ${id}`);
   return toObject<Finding>(FINDING_COLUMNS, row);
 }
 
-export function insertEvidence(input: InsertEvidenceInput, database: Database = openDb()): Evidence {
+export function insertEvidence(db: DigDb, input: InsertEvidenceInput): Evidence {
   const columns = EVIDENCE_COLUMNS.slice(1); // `id` is AUTOINCREMENT
-  const result = database.prepare(`INSERT INTO oracle_finding_evidence (${select(columns)}) VALUES (${columns.map(() => '?').join(', ')})`).run(
+  const result = db.run(`INSERT INTO oracle_finding_evidence (${select(columns)}) VALUES (${columns.map(() => '?').join(', ')})`, [
     requiredText(input.findingId, 'findingId'), input.tenantId ?? 'default', input.kind, input.githubOwner ?? null,
     input.githubRepo ?? null, input.githubPath ?? null, input.githubRef ?? null, input.githubLine ?? null,
     input.sessionId ?? null, input.sessionOracle ?? null, input.oracleMsgFrom ?? null, input.oracleMsgAt ?? null,
     input.webUrl ?? null, input.webFetchedAt ?? null, input.commit ?? null, input.createdAt ?? Date.now(),
-  );
-  const row = database.prepare(`SELECT ${select(EVIDENCE_COLUMNS)} FROM oracle_finding_evidence WHERE id = ?`).get(Number(result.lastInsertRowid)) as Row | null;
+  ]);
+  const row = db.get<Row>(`SELECT ${select(EVIDENCE_COLUMNS)} FROM oracle_finding_evidence WHERE id = ?`, [Number(result.lastInsertRowid)]);
   if (!row) throw new Error('Failed to insert finding evidence');
   return toObject<Evidence>(EVIDENCE_COLUMNS, row);
 }
 
-export function getFinding(id: string, database: Database = openDb()): FindingWithEvidence | null {
-  const row = database.prepare(`SELECT ${select(FINDING_COLUMNS)} FROM oracle_findings WHERE id = ?`).get(id) as Row | null;
+export function getFinding(db: DigDb, id: string): FindingWithEvidence | null {
+  const row = db.get<Row>(`SELECT ${select(FINDING_COLUMNS)} FROM oracle_findings WHERE id = ?`, [id]);
   if (!row) return null;
-  const evidence = database.prepare(`SELECT ${select(EVIDENCE_COLUMNS)} FROM oracle_finding_evidence WHERE finding_id = ? ORDER BY id ASC`).all(id) as Row[];
+  const evidence = db.all<Row>(`SELECT ${select(EVIDENCE_COLUMNS)} FROM oracle_finding_evidence WHERE finding_id = ? ORDER BY id ASC`, [id]);
   return { ...toObject<Finding>(FINDING_COLUMNS, row), evidence: evidence.map((item) => toObject<Evidence>(EVIDENCE_COLUMNS, item)) };
 }
 
-export function listFindings(input: ListFindingsInput = {}, database: Database = openDb()): ListFindingsResult {
+export function listFindings(db: DigDb, input: ListFindingsInput = {}): ListFindingsResult {
   const limit = boundedInteger(input.limit, 20, 1, 100);
   const offset = boundedInteger(input.offset, 0, 0, 10_000);
   const conditions: string[] = [];
@@ -89,9 +91,8 @@ export function listFindings(input: ListFindingsInput = {}, database: Database =
   if (dugBy) { conditions.push('dug_by = ?'); params.push(dugBy); }
   if (input.confidence !== undefined) { conditions.push('confidence = ?'); params.push(input.confidence); }
   const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
-  const total = (database.prepare(`SELECT count(*) AS n FROM oracle_findings${where}`).get(...params) as { n: number } | null)?.n ?? 0;
-  const rows = database.prepare(`SELECT ${select(FINDING_COLUMNS)} FROM oracle_findings${where} ORDER BY updated_at DESC LIMIT ? OFFSET ?`)
-    .all(...params, limit, offset) as Row[];
+  const total = db.get<{ n: number }>(`SELECT count(*) AS n FROM oracle_findings${where}`, params)?.n ?? 0;
+  const rows = db.all<Row>(`SELECT ${select(FINDING_COLUMNS)} FROM oracle_findings${where} ORDER BY updated_at DESC LIMIT ? OFFSET ?`, [...params, limit, offset]);
   const findings = rows.map((row) => toObject<Finding>(FINDING_COLUMNS, row));
   return { findings, total, hasMore: offset + findings.length < total };
 }

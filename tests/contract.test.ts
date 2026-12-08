@@ -74,6 +74,30 @@ describe('the handlers answer through the loader', () => {
   });
 });
 
+const dig = { subject: 'host', dug_by: 'd', evidence: [{ kind: 'web', web: { url: 'https://example.test' } }] };
+const post = (runtime: any, body: unknown) => runtime.routes[0].handle(new Request('http://local/api/plugins/oracle-dig', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
+
+describe('what ctx.host gives the handlers', () => {
+  test('the tenant of the caller is the default of a write; a tenantId in the arguments still wins (as in core)', async () => {
+    const { runWithTenant } = await arra('middleware/tenant.ts');
+    const { runtime } = await loadPlugin(await coreDb(join(tempDir(), 'oracle.db')));
+    const own = await runWithTenant('acme', async () => (await (await post(runtime, dig)).json()) as any);
+    expect(own.finding).toMatchObject({ tenantId: 'acme', evidence: [{ tenantId: 'acme' }] });
+    const named = await runWithTenant('acme', async () => (await (await post(runtime, { ...dig, tenantId: 'other' })).json()) as any);
+    expect(named.finding).toMatchObject({ tenantId: 'other' });
+    expect(((await (await post(runtime, dig)).json()) as any).finding.tenantId).toBe('default');
+  });
+
+  test('without host.needs db the plugin says so and stores nothing; without host.write the host refuses the write', async () => {
+    const sqlite = await coreDb(join(tempDir(), 'oracle.db'));
+    const none = (await loadPlugin(sqlite, edit((m) => { m.host.needs = ['tenant']; }))).runtime;
+    expect(await (await post(none, dig)).json()).toEqual({ ok: false, error: 'oracle-dig needs ctx.host.db: run it on arra with plugin SDK 0.2.0 or later' });
+    const readOnly = (await loadPlugin(sqlite, edit((m) => { m.host.write = []; }))).runtime;
+    expect(await (await post(readOnly, dig)).json()).toMatchObject({ ok: false, error: expect.stringContaining('cannot write') });
+    expect((sqlite.prepare('SELECT count(*) AS n FROM oracle_findings').get() as { n: number }).n).toBe(0);
+  });
+});
+
 describe('what the loader refuses (so a break would show here)', () => {
   test('a handler name that index.ts does not export is { ok:false, handler not found }, not a silent default', async () => {
     const { runtime } = await loadPlugin(await coreDb(join(tempDir(), 'oracle.db')), edit((m) => { m.mcpTools[0].handler = 'oracleDigTypo'; }));

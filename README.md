@@ -34,7 +34,6 @@ Evidence kinds: `github` (owner, repo, path, ref, line, commit), `session` (id, 
 
 | variable | default | meaning |
 |---|---|---|
-| `ORACLE_DB_PATH` | `$ORACLE_DATA_DIR/oracle.db`, else `~/.arra-oracle-v2/oracle.db` | the database the plugin reads and writes (the one arra serves) |
 | `ORACLE_HTTP_URL` | `http://127.0.0.1:47778` | where arra's REST routes are; `ORACLE_API`, `NEO_ARRA_API` and `ORACLE_PORT` are read too, in the order the MCP proxy does |
 | `ARRA_API_TOKEN` / `ARRA_API_KEY` | none | sent as `Authorization: Bearer ...` to arra when set |
 | `ARRA_DIR` (tests) | `../arra-oracle-v3` | a checkout of arra-oracle-v3 with `node_modules` |
@@ -44,9 +43,10 @@ Evidence kinds: `github` (owner, repo, path, ref, line, commit), `session` (id, 
 ## Notes
 
 - Tables: `oracle_findings` and `oracle_finding_evidence`, adopted from arra's own migration `0040` (`plugin.json` `db.adopts`). Rows stay, the schema is byte for byte the same, evidence rows cascade when their finding is deleted. Uninstalling the plugin leaves the tables and rows in place.
-- `trace` evidence calls arra's `oracle_trace` over HTTP (`POST /api/traces`, `GET /api/traces`), in `dig-core.ts` only. One difference from the in-tree plugin: a trace naming a `parentTraceId` that does not exist is refused (404 from arra's route) where the in-process call used to store it.
-- A handler receives `{ source, plugin, args, request, params, query, body, config }`; the default time limit is 5,000 ms.
-- The Studio page `/oracle-dig` (alias `/dig`) is still arra's React page for now; the menu entry (Memory > Dig) is declared here. See `PHASE-B.md`.
+- Needs arra with plugin SDK 0.2.0 (`"sdk": "^0.2.0"`). `plugin.json` asks the host for `db` (writes allowed, on the two tables it owns) and `tenant`: the database is `ctx.host.db`, so the plugin opens no file of its own, and a finding is stored in the caller's tenant unless the arguments name a `tenantId`.
+- `trace` evidence calls arra's `oracle_trace` over HTTP (`POST /api/traces`, `GET /api/traces`), in `dig-core.ts` only: the SDK has no trace call yet. One difference from the old in-tree plugin: a trace naming a `parentTraceId` that does not exist is refused (404 from arra's route) where the in-process call used to store it.
+- The tools and the route have a 30,000 ms limit (`timeoutMs`); `oracle_dig` can make two HTTP calls and `oracle_sessions` reads every transcript under `~/.claude/projects`.
+- The Studio page `/oracle-dig` (alias `/dig`) is still arra's React page and reads `GET /api/plugins/oracle-dig`; the menu entry (Memory > Dig) is declared here. Porting it to a bundle page (`pages[].bundle`) is not done: its Tailwind classes would need a stylesheet of their own.
 - Moving a feature out of arra core follows `docs/plugin-split/RECIPE.md` in arra-oracle-v3.
 
 ## Development
@@ -56,4 +56,4 @@ git clone https://github.com/Soul-Brews-Studio/arra-oracle-v3 ../arra-oracle-v3 
 just check test
 ```
 
-`just test` runs `bun test --isolate tests/`. The tests that need arra (contract, adoption, parity) fail, they do not skip, when `ARRA_DIR` does not point at an arra checkout. Parity loads core's in-tree `src/plugins/oracle-dig` through the same loader and compares answers byte for byte.
+`just test` runs `bun test --isolate tests/`. The tests that need arra (contract, adoption, golden) fail, they do not skip, when `ARRA_DIR` does not point at an arra checkout. `tests/golden/` holds what arra's in-tree plugin answered (status and bytes of 31 steps, the rows it left, its manifest) just before it was removed from core; `golden.test.ts` replays it against this plugin through arra's loader and host.

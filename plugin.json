@@ -3,9 +3,18 @@
   "version": "1.0.0",
   "description": "Provenance-first oracle_dig findings store with trace and local session evidence. Owns oracle_findings and oracle_finding_evidence (adopted from core, rows stay).",
   "entry": "./index.ts",
-  "sdk": "^0.1.0",
+  "sdk": "^0.2.0",
   "tier": "standard",
   "enabled": true,
+  "host": {
+    "needs": [
+      "db",
+      "tenant"
+    ],
+    "write": [
+      "db"
+    ]
+  },
   "db": {
     "migrations": "./migrations",
     "tables": [
@@ -72,7 +81,8 @@
       "group": "dig",
       "enabled": true,
       "readOnly": false,
-      "enabledByDefault": true
+      "enabledByDefault": true,
+      "timeoutMs": 30000
     },
     {
       "name": "oracle_sessions",
@@ -95,7 +105,8 @@
       "group": "dig",
       "enabled": true,
       "readOnly": true,
-      "enabledByDefault": true
+      "enabledByDefault": true,
+      "timeoutMs": 30000
     }
   ],
   "apiRoutes": [
@@ -105,7 +116,8 @@
         "GET",
         "POST"
       ],
-      "handler": "oracleDigApiRoute"
+      "handler": "oracleDigApiRoute",
+      "timeoutMs": 30000
     }
   ],
   "menu": [

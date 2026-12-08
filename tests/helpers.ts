@@ -1,4 +1,5 @@
 // Shared by the tests: where arra's source is, and a staged copy of this plugin the real loader can scan.
+import type { Database } from 'bun:sqlite';
 import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -33,4 +34,15 @@ export function stage(edit?: (dir: string) => void): { base: string; dir: string
 export function migrationStatements(): string[] {
   const sql = require('node:fs').readFileSync(join(root, 'migrations', '0000_adopt.sql'), 'utf8') as string;
   return sql.split('--> statement-breakpoint').map((s) => s.trim()).filter(Boolean);
+}
+
+/** ctx.host.db's shape over a bun:sqlite handle: for the data-layer tests that need no arra. (The loader tests use arra's own host.) */
+export function hostDbOf(raw: Database) {
+  const params = (p?: unknown[]) => (p ?? []) as any[];
+  return {
+    all: <T = Record<string, unknown>>(sql: string, p?: unknown[]) => raw.query(sql).all(...params(p)) as T[],
+    get: <T = Record<string, unknown>>(sql: string, p?: unknown[]) => (raw.query(sql).get(...params(p)) ?? null) as T | null,
+    run: (sql: string, p?: unknown[]) => raw.query(sql).run(...params(p)),
+    raw,
+  };
 }

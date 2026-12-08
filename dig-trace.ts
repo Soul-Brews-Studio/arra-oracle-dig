@@ -35,7 +35,12 @@ export interface TraceBridgeResult {
   evidenceRows: OracleFindingEvidenceInsert[];
 }
 
-export const defaultTraceBridgeHandlers: TraceBridgeHandlers = { handleTrace: coreTrace, handleTraceList: coreTraceList };
+export const defaultTraceBridgeHandlers: TraceBridgeHandlers = { handleTrace: (input) => coreTrace(input), handleTraceList: (input) => coreTraceList(input) };
+
+/** The same two calls, aborted when the handler's timeout passes (ctx.signal). */
+export function traceHandlersFor(signal?: AbortSignal): TraceBridgeHandlers {
+  return signal ? { handleTrace: (input) => coreTrace(input, process.env, signal), handleTraceList: (input) => coreTraceList(input, process.env, signal) } : defaultTraceBridgeHandlers;
+}
 
 export async function bridgeTraceToGithubEvidence(
   input: TraceBridgeInput,

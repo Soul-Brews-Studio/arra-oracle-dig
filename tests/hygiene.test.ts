@@ -18,7 +18,7 @@ describe('files stay within 250 lines', () => {
 });
 
 describe('no HTML injection, no core imports', () => {
-  test('phase A ships no page module: the React page OracleDigPage stays in core until the port (PHASE-B.md)', () => {
+  test('no page module: the React page OracleDigPage stays in core (it reads this plugin\'s route), the port is not done', () => {
     expect(all.filter((f) => f.endsWith('.mjs'))).toEqual([]);
     expect(manifest.pages ?? []).toEqual([]);
   });
@@ -31,12 +31,12 @@ describe('no HTML injection, no core imports', () => {
     }
   });
 
-  test('every file that talks to arra over HTTP or opens a database is one of the two seams (dig-core.ts, dig-db.ts)', () => {
+  test('the one file that talks to arra over HTTP is dig-core.ts, and no file opens a database (the host hands it over: ctx.host.db)', () => {
     for (const f of source.filter((x) => !x.includes('/tests/'))) {
       const code = text(f).replace(/\/\/.*$/gm, '');
       const name = f.slice(root.length + 1);
       if (/\bfetch\(/.test(code)) expect(name).toBe('dig-core.ts');
-      if (/new Database\(/.test(code)) expect(name).toBe('dig-db.ts');
+      expect(code).not.toMatch(/new Database\(|from\s+['"]bun:sqlite/);
     }
   });
 });

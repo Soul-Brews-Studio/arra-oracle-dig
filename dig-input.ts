@@ -1,13 +1,15 @@
 // dig-input.ts: reads what a caller sent (an MCP argument object, a POST body or a GET query) into typed rows.
-// Copied unchanged from core's src/plugins/oracle-dig/index.ts: the same names for the same fields, the same defaults
-// ('default' tenant, confidence words, as_of_ts = now), the same error strings.
+// Copied from core's src/plugins/oracle-dig/index.ts: the same names for the same fields, the same defaults
+// (confidence words, as_of_ts = now), the same error strings. One change: the tenant a write lands in, when the caller
+// names none, is the host's (ctx.host.tenant, which is 'default' when no tenant is active, as before).
+import type { PluginHost } from './plugin-sdk.d.ts';
 import type { DigTrace } from './dig-trace.ts';
 import type { OracleSessionsOptions, OracleSessionsResult } from './dig-sessions.ts';
 import type { InsertEvidenceInput, InsertFindingInput, ListFindingsInput } from './dig-types.ts';
 
 export type JsonRecord = Record<string, unknown>;
 export type Source = 'api' | 'mcp' | 'cli' | 'server' | 'init' | 'destroy';
-/** What the loader hands a handler (arra src/plugins/unified-loader.ts invoke()). */
+/** What the loader hands a handler (arra src/plugins/unified-loader.ts invoke()); `host` is ctx.host (SDK 0.2.0, plugin-sdk.d.ts). */
 export type PluginContext = {
   source: Source;
   plugin: string;
@@ -15,7 +17,14 @@ export type PluginContext = {
   body?: unknown;
   query?: JsonRecord;
   request?: Request;
+  host?: PluginHost;
+  signal?: AbortSignal;
 };
+
+/** The tenant of the caller: the host's (the MCP server runs a tool inside the caller's tenant), 'default' when there is none. */
+export function hostTenant(ctx: PluginContext): string {
+  return ctx.host?.tenant?.id() ?? 'default';
+}
 
 const CONFIDENCE: Record<string, number> = { high: 0.9, confirmed: 0.9, medium: 0.6, plausible: 0.6, low: 0.3 };
 const KINDS = new Set(['github', 'session', 'oracle-msg', 'web']);
@@ -76,10 +85,11 @@ function nested(record: JsonRecord, key: string): JsonRecord {
   return isRecord(record[key]) ? record[key] as JsonRecord : {};
 }
 
-export function findingInput(raw: JsonRecord, id: string): InsertFindingInput {
+/** `tenant`: what a write uses when the arguments name no tenantId / tenant_id (core: always 'default'). */
+export function findingInput(raw: JsonRecord, id: string, tenant = 'default'): InsertFindingInput {
   return {
     id,
-    tenantId: text(raw.tenantId) ?? text(raw.tenant_id) ?? 'default',
+    tenantId: text(raw.tenantId) ?? text(raw.tenant_id) ?? tenant,
     subject: required(raw.subject, 'subject'),
     relation: text(raw.relation),
     object: text(raw.object),

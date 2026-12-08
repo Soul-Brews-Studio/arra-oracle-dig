@@ -1,11 +1,13 @@
-// Golden replay: the steps parity.test.ts ran against core (recorded in tests/golden/scenario.json with
-// RECORD_GOLDEN=1 bun test tests/parity.test.ts) run against the plugin ALONE, on a fresh database, and must answer the
-// recorded bytes. This is what keeps the parity net once core no longer has src/plugins/oracle-dig. It still needs arra's
-// loader, arra's core migrations and arra's trace routes (the plugin reaches oracle_trace through them), not core's oracle-dig.
+// Golden replay: the steps recorded from core's in-tree oracle-dig (tests/golden/scenario.json: 12 parity tests, 2026-12-08,
+// at the commit that still had src/plugins/oracle-dig) run against the plugin ALONE, on a fresh database, and must answer the
+// recorded bytes and leave the recorded rows (tests/golden/rows.txt, trace_log included). Core's copy is gone, so this is the
+// parity net. It needs arra's loader and host, arra's core migrations and arra's trace routes (the plugin reaches oracle_trace
+// through them), not core's oracle-dig. tests/golden/core-manifest.json is core's tool and route declarations at that commit.
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { coreDb, loadPlugin, sessionRoot, startTraceServer, tempDir } from './rig.ts';
-import { closeDb } from '../dig-db.ts';
+import { manifest } from './helpers.ts';
+import { oracleDigApiRoute } from '../index.ts';
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 const CLOCK = /"(createdAt|updatedAt|created_at|updated_at)":\s*("[^"]*"|\d+)/g; // an ISO string stays a string: "<clock>" vs <clock>
@@ -14,7 +16,7 @@ const golden: Array<{ step: any; answer: string }> = await Bun.file(join(import.
 
 let server: { url: string; stop: () => void };
 beforeAll(async () => { server = await startTraceServer(); process.env.ORACLE_HTTP_URL = server.url; });
-afterAll(() => { server.stop(); closeDb(); });
+afterAll(() => { server.stop(); });
 
 test('the golden scenario is not empty: writes of every kind, errors, and reads', () => {
   expect(golden.length).toBeGreaterThan(20);
@@ -25,7 +27,8 @@ test('the golden scenario is not empty: writes of every kind, errors, and reads'
 
 test('replayed against the plugin alone, every step answers the recorded status and bytes', async () => {
   const root = sessionRoot();
-  const { runtime } = await loadPlugin(await coreDb(join(tempDir(), 'oracle.db')));
+  const sqlite = await coreDb(join(tempDir(), 'oracle.db'));
+  const { runtime } = await loadPlugin(sqlite);
   const App = runtime.routes[0].constructor; const app = new App(); for (const r of runtime.routes) app.use(r);
   const mismatches: string[] = [];
   for (const { step, answer } of golden) {
@@ -39,4 +42,32 @@ test('replayed against the plugin alone, every step answers the recorded status 
     await Bun.sleep(3);
   }
   expect(mismatches).toEqual([]);
+  const rows = mask(JSON.stringify(['oracle_findings', 'oracle_finding_evidence', 'trace_log'].map((t) => sqlite.prepare(`SELECT * FROM ${t} ORDER BY ${t === 'oracle_findings' ? 'subject' : 'id'}`).all())), ['as_of_ts']);
+  expect(rows).toBe((await Bun.file(join(import.meta.dir, 'golden/rows.txt')).text()).trim());
+  expect(rows.match(/"subject"/g)!.length).toBeGreaterThan(5);
+});
+
+test('the tools and the route are core\'s declarations: names, schemas, descriptions, handlers, flags (the plugin only adds timeoutMs)', async () => {
+  const core = await Bun.file(join(import.meta.dir, 'golden/core-manifest.json')).json();
+  const noTimeout = (list: any[]) => list.map(({ timeoutMs, ...rest }) => rest);
+  expect(noTimeout(manifest.mcpTools)).toEqual(core.mcpTools);
+  expect(noTimeout(manifest.apiRoutes)).toEqual(core.apiRoutes);
+  for (const entry of [...manifest.mcpTools, ...manifest.apiRoutes]) expect(entry.timeoutMs).toBe(30000);
+});
+
+test('a method the route does not serve is 405 { ok:false, error } (as in core)', async () => {
+  const ctx = { source: 'api' as const, plugin: 'oracle-dig', request: new Request('http://local/x', { method: 'PUT' }) };
+  expect(await oracleDigApiRoute(ctx)).toEqual({ ok: false, status: 405, error: 'method not allowed' });
+});
+
+// The one known difference from core, kept on purpose and said in dig-core.ts: the trace goes over arra's REST route, which
+// is stricter than core's in-process call. A parent that does not exist: core stored the trace (200), the route answers 404.
+test('a trace naming a parent that does not exist: oracle_dig answers 400 (core answered 200); nothing is stored', async () => {
+  const sqlite = await coreDb(join(tempDir(), 'oracle.db'));
+  const { runtime } = await loadPlugin(sqlite);
+  const App = runtime.routes[0].constructor; const app = new App(); for (const r of runtime.routes) app.use(r);
+  const post = { dug_by: 'd', subject: 'orphan', evidence: [{ kind: 'web', web: { url: 'https://example.test' } }], trace: { query: 'q', parentTraceId: 'missing-parent' } };
+  const r = await app.handle(new Request('http://local/api/plugins/oracle-dig', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(post) }));
+  expect(`${r.status} ${await r.text()}`).toBe('400 {"ok":false,"error":"oracle_trace failed: {\\"success\\":false,\\"error\\":\\"Parent trace not found: missing-parent\\"}"}');
+  expect((sqlite.prepare('SELECT count(*) AS n FROM oracle_findings').get() as { n: number }).n).toBe(0);
 });

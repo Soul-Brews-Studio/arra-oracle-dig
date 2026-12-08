@@ -1,7 +1,10 @@
-// dig-core.ts: how this plugin reaches arra's oracle_trace. Phase A: over arra's own REST routes (POST /api/traces,
-// GET /api/traces), because a plugin never imports arra's source. This file is the ONE place that knows: when the
-// handler context carries the host API (#3133, ctx.host) the two functions below become host calls and the rest of
-// the plugin does not change (see PHASE-B.md).
+// dig-core.ts: how this plugin reaches arra's oracle_trace: over arra's own REST routes (POST /api/traces, GET
+// /api/traces), because a plugin never imports arra's source. SDK 0.2.0's `ctx.host` has no trace call (host.documents
+// is search/get/list/learn/supersede only), so the hop stays; this file is the ONE place that knows, and the two
+// functions below become host calls the day the host grows one. The route is stricter than core's in-process tool in
+// one case: a parentTraceId that does not exist answers 404 here, so oracle_dig answers 400 where core stored it
+// (tests/trace.test.ts pins it). Since arra guards plugin routes with the API token, the bearer token below is also
+// what lets the plugin's own handler pass the guard of the route it calls.
 //
 // Same answers as core's handleTrace / handleTraceList (src/tools/trace.ts), which the plugin used to import: the
 // payloads are shaped like the MCP tool's (snake_case, ISO created_at), so oracle_dig answers the same bytes.
@@ -26,11 +29,11 @@ function headers(json: boolean, env: Record<string, string | undefined>): Record
   return out;
 }
 
-async function call(method: string, path: string, body: unknown, env: Record<string, string | undefined>): Promise<{ status: number; json: TraceJson }> {
+async function call(method: string, path: string, body: unknown, env: Record<string, string | undefined>, signal?: AbortSignal): Promise<{ status: number; json: TraceJson }> {
   const url = `${coreBase(env)}${path}`;
   let response: Response;
   try {
-    response = await fetch(url, { method, headers: headers(body !== undefined, env), body: body === undefined ? undefined : JSON.stringify(body) });
+    response = await fetch(url, { method, headers: headers(body !== undefined, env), body: body === undefined ? undefined : JSON.stringify(body), signal });
   } catch (error) {
     throw new Error(`oracle_trace failed: arra is not reachable at ${coreBase(env)} (${error instanceof Error ? error.message : String(error)})`);
   }
@@ -41,7 +44,7 @@ async function call(method: string, path: string, body: unknown, env: Record<str
 }
 
 /** oracle_trace: store the trace, answer { success, trace_id, depth, summary, message } like the MCP tool. */
-export async function coreTrace(input: CreateTraceInput, env: Record<string, string | undefined> = process.env): Promise<TraceJson> {
+export async function coreTrace(input: CreateTraceInput, env: Record<string, string | undefined> = process.env, signal?: AbortSignal): Promise<TraceJson> {
   const query = (input as { query?: unknown } | null)?.query;
   if (input == null || typeof input !== 'object' || typeof query !== 'string' || query.trim().length === 0) {
     // Core's handleTrace refuses before it stores anything; say the same, without a request.
@@ -50,19 +53,19 @@ export async function coreTrace(input: CreateTraceInput, env: Record<string, str
       : { success: false, error: "arra_trace requires field 'query' (non-empty string).", received: query === undefined ? 'undefined' : typeof query, usage: "arra_trace({ query: 'what was traced', ... })" };
     throw new Error(`oracle_trace failed: ${JSON.stringify(payload)}`);
   }
-  const { status, json } = await call('POST', '/api/traces', input, env);
+  const { status, json } = await call('POST', '/api/traces', input, env, signal);
   if (status >= 400 || json.success === false) throw new Error(`oracle_trace failed: ${JSON.stringify(json)}`);
   return json;
 }
 
 /** oracle_trace_list: { traces: [{ trace_id, query, ... created_at (ISO) }], total, has_more } like the MCP tool. */
-export async function coreTraceList(input: ListTracesInput, env: Record<string, string | undefined> = process.env): Promise<TraceJson> {
+export async function coreTraceList(input: ListTracesInput, env: Record<string, string | undefined> = process.env, signal?: AbortSignal): Promise<TraceJson> {
   const params = new URLSearchParams();
   for (const key of ['query', 'project', 'status', 'limit', 'offset'] as const) {
     const value = input[key];
     if (value !== undefined && value !== null && value !== '') params.set(key, String(value));
   }
-  const { status, json } = await call('GET', `/api/traces${params.size ? `?${params}` : ''}`, undefined, env);
+  const { status, json } = await call('GET', `/api/traces${params.size ? `?${params}` : ''}`, undefined, env, signal);
   if (status >= 400) throw new Error(`oracle_trace_list failed: ${JSON.stringify(json)}`);
   const traces = Array.isArray(json.traces) ? json.traces as TraceJson[] : [];
   return {
