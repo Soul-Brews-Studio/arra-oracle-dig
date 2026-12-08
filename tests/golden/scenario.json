@@ -1,0 +1,481 @@
+[
+ {
+  "step": {
+   "post": {
+    "dug_by": "[m5:digger]",
+    "as_of_ts": 1783814400000,
+    "as_of_commit": "abc123",
+    "topic": "parity",
+    "subject": "direct",
+    "relation": "has",
+    "object": "evidence",
+    "confidence": "high",
+    "evidence": [
+     {
+      "kind": "web",
+      "web": {
+       "url": "https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781",
+       "fetched_at": "2026-07-12T00:00:00.000Z"
+      }
+     },
+     {
+      "kind": "github",
+      "github": {
+       "owner": "o",
+       "repo": "r",
+       "path": "p.ts",
+       "ref": "main",
+       "line": 3
+      },
+      "commit": "c1"
+     },
+     {
+      "kind": "session",
+      "session": {
+       "sessionId": "s1",
+       "oracle": "[m5:x]"
+      }
+     },
+     {
+      "kind": "oracle_msg",
+      "oracle_msg": {
+       "from": "[m5:y]",
+       "at": "2026-07-12T00:00:00.000Z"
+      }
+     }
+    ]
+   }
+  },
+  "answer": "200 {\"ok\":true,\"finding\":{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"direct\",\"relation\":\"has\",\"object\":\"evidence\",\"dugBy\":\"[m5:digger]\",\"asOfTs\":1783814400000,\"asOfCommit\":\"abc123\",\"confidence\":0.9,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>,\"evidence\":[{\"id\":1,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"web\",\"githubOwner\":null,\"githubRepo\":null,\"githubPath\":null,\"githubRef\":null,\"githubLine\":null,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":\"https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781\",\"webFetchedAt\":1783814400000,\"commit\":null,\"createdAt\":<clock>},{\"id\":2,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"githubOwner\":\"o\",\"githubRepo\":\"r\",\"githubPath\":\"p.ts\",\"githubRef\":\"main\",\"githubLine\":3,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":null,\"webFetchedAt\":null,\"commit\":\"c1\",\"createdAt\":<clock>},{\"id\":3,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"session\",\"githubOwner\":null,\"githubRepo\":null,\"githubPath\":null,\"githubRef\":null,\"githubLine\":null,\"sessionId\":\"s1\",\"sessionOracle\":\"[m5:x]\",\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":null,\"webFetchedAt\":null,\"commit\":null,\"createdAt\":<clock>},{\"id\":4,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"oracle-msg\",\"githubOwner\":null,\"githubRepo\":null,\"githubPath\":null,\"githubRef\":null,\"githubLine\":null,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":\"[m5:y]\",\"oracleMsgAt\":1783814400000,\"webUrl\":null,\"webFetchedAt\":null,\"commit\":null,\"createdAt\":<clock>}]},\"evidenceCount\":4}"
+ },
+ {
+  "step": {
+   "post": {
+    "dug_by": "[m5:digger]",
+    "as_of_ts": 1783814400000,
+    "as_of_commit": "abc123",
+    "topic": "parity",
+    "subject": "composed",
+    "confidence": 0.7,
+    "evidence": [
+     {
+      "kind": "web",
+      "web": {
+       "url": "https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781",
+       "fetched_at": "2026-07-12T00:00:00.000Z"
+      }
+     }
+    ],
+    "trace": {
+     "query": "oracle_dig parity",
+     "project": "Soul-Brews-Studio/arra-oracle-v3",
+     "foundFiles": [
+      {
+       "path": "github.com/Soul-Brews-Studio/arra-oracle-v3/blob/alpha/src/plugins/oracle-dig/index.ts#L1",
+       "type": "other",
+       "confidence": "high"
+      },
+      {
+       "path": "src/db/schema.ts:12",
+       "type": "other"
+      }
+     ],
+     "foundCommits": [
+      {
+       "hash": "abc123",
+       "shortHash": "abc123",
+       "date": "2026-07-12",
+       "message": "test commit"
+      }
+     ],
+     "foundIssues": [
+      {
+       "number": 2781,
+       "title": "Phase 4 wiring",
+       "state": "open",
+       "url": "https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781"
+      }
+     ]
+    },
+    "sessions": {
+     "projectsDir": "<root>",
+     "limit": 1
+    }
+   }
+  },
+  "answer": "200 {\"ok\":true,\"finding\":{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"composed\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":1783814400000,\"asOfCommit\":\"abc123\",\"confidence\":0.7,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>,\"evidence\":[{\"id\":5,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"web\",\"githubOwner\":null,\"githubRepo\":null,\"githubPath\":null,\"githubRef\":null,\"githubLine\":null,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":\"https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781\",\"webFetchedAt\":1783814400000,\"commit\":null,\"createdAt\":<clock>},{\"id\":6,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":\"src/plugins/oracle-dig/index.ts\",\"githubRef\":\"abc123\",\"githubLine\":1,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":null,\"webFetchedAt\":null,\"commit\":\"abc123\",\"createdAt\":<clock>},{\"id\":7,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":\"src/db/schema.ts\",\"githubRef\":\"abc123\",\"githubLine\":12,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":null,\"webFetchedAt\":null,\"commit\":\"abc123\",\"createdAt\":<clock>},{\"id\":8,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":null,\"githubRef\":\"abc123\",\"githubLine\":null,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":null,\"webFetchedAt\":null,\"commit\":\"abc123\",\"createdAt\":<clock>},{\"id\":9,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":\"issues/2781\",\"githubRef\":\"#2781\",\"githubLine\":null,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":null,\"webFetchedAt\":null,\"commit\":\"abc123\",\"createdAt\":<clock>},{\"id\":10,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"session\",\"githubOwner\":null,\"githubRepo\":null,\"githubPath\":null,\"githubRef\":null,\"githubLine\":null,\"sessionId\":\"session-2781\",\"sessionOracle\":\"[m5:digger]\",\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":null,\"webFetchedAt\":null,\"commit\":null,\"createdAt\":<clock>}]},\"evidenceCount\":6,\"trace\":{\"traceId\":\"<uuid>\",\"trace\":{\"success\":true,\"trace_id\":\"<uuid>\",\"depth\":0,\"summary\":{\"file_count\":2,\"commit_count\":1,\"issue_count\":1,\"total_dig_points\":4},\"message\":\"Trace logged. Use oracle_trace_get with trace_id=\\\"<uuid>\\\" to explore dig points.\"},\"traceList\":{\"traces\":[{\"trace_id\":\"<uuid>\",\"query\":\"oracle_dig parity\",\"scope\":\"project\",\"depth\":0,\"file_count\":2,\"commit_count\":1,\"issue_count\":1,\"status\":\"raw\",\"has_awakening\":false,\"created_at\":\"<clock>\"}],\"total\":1,\"has_more\":false},\"evidenceRows\":[{\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"createdAt\":<clock>,\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":\"src/plugins/oracle-dig/index.ts\",\"githubRef\":\"abc123\",\"githubLine\":1,\"commit\":\"abc123\"},{\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"createdAt\":<clock>,\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":\"src/db/schema.ts\",\"githubRef\":\"abc123\",\"githubLine\":12,\"commit\":\"abc123\"},{\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"createdAt\":<clock>,\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubRef\":\"abc123\",\"commit\":\"abc123\"},{\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"createdAt\":<clock>,\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":\"issues/2781\",\"githubRef\":\"#2781\",\"commit\":\"abc123\"}]},\"sessions\":{\"capability\":\"oracle_sessions\",\"scope\":\"single-machine\",\"note\":\"oracle_sessions is single-machine only: it scans local ~/.claude/projects/*/*.jsonl transcripts and is not fleet-wide.\",\"root\":\"<root>\",\"total\":2,\"sessions\":[{\"sessionId\":\"session-2781\",\"project\":\"arra-oracle-v3\",\"path\":\"<root>/arra-oracle-v3/session-2781.jsonl\",\"messageCount\":2,\"userMessages\":1,\"assistantMessages\":1,\"oracle\":\"[m5:digger]\",\"firstTimestamp\":1783814400000,\"lastTimestamp\":1783814460000,\"preview\":\"wire oracle_dig\"}]}}"
+ },
+ {
+  "step": {
+   "tool": "oracle_dig",
+   "post": {
+    "dug_by": "[m5:digger]",
+    "as_of_ts": 1783814400000,
+    "as_of_commit": "abc123",
+    "topic": "parity",
+    "subject": "mcp",
+    "confidence": "low",
+    "evidence": [
+     {
+      "kind": "web",
+      "web": {
+       "url": "https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781",
+       "fetched_at": "2026-07-12T00:00:00.000Z"
+      }
+     }
+    ],
+    "trace": {
+     "query": "oracle_dig parity",
+     "project": "Soul-Brews-Studio/arra-oracle-v3",
+     "foundFiles": [
+      {
+       "path": "github.com/Soul-Brews-Studio/arra-oracle-v3/blob/alpha/src/plugins/oracle-dig/index.ts#L1",
+       "type": "other",
+       "confidence": "high"
+      },
+      {
+       "path": "src/db/schema.ts:12",
+       "type": "other"
+      }
+     ],
+     "foundCommits": [
+      {
+       "hash": "abc123",
+       "shortHash": "abc123",
+       "date": "2026-07-12",
+       "message": "test commit"
+      }
+     ],
+     "foundIssues": [
+      {
+       "number": 2781,
+       "title": "Phase 4 wiring",
+       "state": "open",
+       "url": "https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781"
+      }
+     ]
+    }
+   }
+  },
+  "answer": "{\"ok\":true,\"body\":{\"ok\":true,\"finding\":{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"mcp\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":1783814400000,\"asOfCommit\":\"abc123\",\"confidence\":0.3,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>,\"evidence\":[{\"id\":11,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"web\",\"githubOwner\":null,\"githubRepo\":null,\"githubPath\":null,\"githubRef\":null,\"githubLine\":null,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":\"https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781\",\"webFetchedAt\":1783814400000,\"commit\":null,\"createdAt\":<clock>},{\"id\":12,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":\"src/plugins/oracle-dig/index.ts\",\"githubRef\":\"abc123\",\"githubLine\":1,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":null,\"webFetchedAt\":null,\"commit\":\"abc123\",\"createdAt\":<clock>},{\"id\":13,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":\"src/db/schema.ts\",\"githubRef\":\"abc123\",\"githubLine\":12,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":null,\"webFetchedAt\":null,\"commit\":\"abc123\",\"createdAt\":<clock>},{\"id\":14,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":null,\"githubRef\":\"abc123\",\"githubLine\":null,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":null,\"webFetchedAt\":null,\"commit\":\"abc123\",\"createdAt\":<clock>},{\"id\":15,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":\"issues/2781\",\"githubRef\":\"#2781\",\"githubLine\":null,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":null,\"webFetchedAt\":null,\"commit\":\"abc123\",\"createdAt\":<clock>}]},\"evidenceCount\":5,\"trace\":{\"traceId\":\"<uuid>\",\"trace\":{\"success\":true,\"trace_id\":\"<uuid>\",\"depth\":0,\"summary\":{\"file_count\":2,\"commit_count\":1,\"issue_count\":1,\"total_dig_points\":4},\"message\":\"Trace logged. Use oracle_trace_get with trace_id=\\\"<uuid>\\\" to explore dig points.\"},\"traceList\":{\"traces\":[{\"trace_id\":\"<uuid>\",\"query\":\"oracle_dig parity\",\"scope\":\"project\",\"depth\":0,\"file_count\":2,\"commit_count\":1,\"issue_count\":1,\"status\":\"raw\",\"has_awakening\":false,\"created_at\":\"<clock>\"},{\"trace_id\":\"<uuid>\",\"query\":\"oracle_dig parity\",\"scope\":\"project\",\"depth\":0,\"file_count\":2,\"commit_count\":1,\"issue_count\":1,\"status\":\"raw\",\"has_awakening\":false,\"created_at\":\"<clock>\"}],\"total\":2,\"has_more\":false},\"evidenceRows\":[{\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"createdAt\":<clock>,\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":\"src/plugins/oracle-dig/index.ts\",\"githubRef\":\"abc123\",\"githubLine\":1,\"commit\":\"abc123\"},{\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"createdAt\":<clock>,\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":\"src/db/schema.ts\",\"githubRef\":\"abc123\",\"githubLine\":12,\"commit\":\"abc123\"},{\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"createdAt\":<clock>,\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubRef\":\"abc123\",\"commit\":\"abc123\"},{\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"github\",\"createdAt\":<clock>,\"githubOwner\":\"Soul-Brews-Studio\",\"githubRepo\":\"arra-oracle-v3\",\"githubPath\":\"issues/2781\",\"githubRef\":\"#2781\",\"commit\":\"abc123\"}]}}}"
+ },
+ {
+  "step": {
+   "post": {
+    "dug_by": "d",
+    "subject": "now",
+    "evidence": [
+     {
+      "kind": "web",
+      "web": {
+       "url": "https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781",
+       "fetched_at": "2026-07-12T00:00:00.000Z"
+      }
+     }
+    ]
+   },
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"finding\":{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"now\",\"relation\":null,\"object\":null,\"dugBy\":\"d\",\"asOfTs\":<clock>,\"asOfCommit\":null,\"confidence\":0.5,\"topic\":null,\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>,\"evidence\":[{\"id\":16,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"web\",\"githubOwner\":null,\"githubRepo\":null,\"githubPath\":null,\"githubRef\":null,\"githubLine\":null,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":\"https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781\",\"webFetchedAt\":1783814400000,\"commit\":null,\"createdAt\":<clock>}]},\"evidenceCount\":1}"
+ },
+ {
+  "step": {
+   "post": {
+    "subject": "s"
+   }
+  },
+  "answer": "400 {\"ok\":false,\"error\":\"dug_by is required\"}"
+ },
+ {
+  "step": {
+   "post": {
+    "dug_by": "d"
+   }
+  },
+  "answer": "400 {\"ok\":false,\"error\":\"subject is required\"}"
+ },
+ {
+  "step": {
+   "post": {
+    "subject": "s",
+    "dug_by": "d"
+   }
+  },
+  "answer": "400 {\"ok\":false,\"error\":\"oracle_dig requires evidence[], trace dig points, or session results\"}"
+ },
+ {
+  "step": {
+   "post": {
+    "subject": "s",
+    "dug_by": "d",
+    "evidence": [
+     {
+      "kind": "carrier-pigeon"
+     }
+    ]
+   }
+  },
+  "answer": "400 {\"ok\":false,\"error\":\"unsupported evidence kind: carrier-pigeon\"}"
+ },
+ {
+  "step": {
+   "post": {
+    "subject": "s",
+    "dug_by": "d",
+    "evidence": [
+     "nope"
+    ]
+   }
+  },
+  "answer": "400 {\"ok\":false,\"error\":\"evidence entries must be objects\"}"
+ },
+ {
+  "step": {
+   "tool": "oracle_dig",
+   "post": {
+    "subject": "s"
+   }
+  },
+  "answer": "{\"ok\":false,\"status\":400,\"error\":\"dug_by is required\"}"
+ },
+ {
+  "step": {
+   "post": {
+    "dug_by": "[m5:digger]",
+    "as_of_ts": 1783814400000,
+    "as_of_commit": "abc123",
+    "topic": "parity",
+    "subject": "t",
+    "trace": {
+     "query": "   "
+    }
+   }
+  },
+  "answer": "400 {\"ok\":false,\"error\":\"oracle_trace failed: {\\\"success\\\":false,\\\"error\\\":\\\"arra_trace requires field 'query' (non-empty string).\\\",\\\"received\\\":\\\"string\\\",\\\"usage\\\":\\\"arra_trace({ query: 'what was traced', ... })\\\"}\"}"
+ },
+ {
+  "step": {
+   "post": {
+    "dug_by": "[m5:digger]",
+    "as_of_ts": 1783814400000,
+    "as_of_commit": "abc123",
+    "topic": "parity",
+    "subject": "t",
+    "trace": {
+     "project": "x"
+    }
+   }
+  },
+  "answer": "400 {\"ok\":false,\"error\":\"oracle_trace failed: {\\\"success\\\":false,\\\"error\\\":\\\"arra_trace requires field 'query' (non-empty string).\\\",\\\"received\\\":\\\"undefined\\\",\\\"usage\\\":\\\"arra_trace({ query: 'what was traced', ... })\\\"}\"}"
+ },
+ {
+  "step": {
+   "post": {
+    "dug_by": "[m5:digger]",
+    "as_of_ts": 1783814400000,
+    "as_of_commit": "abc123",
+    "topic": "a",
+    "subject": "alpha one",
+    "evidence": [
+     {
+      "kind": "web",
+      "web": {
+       "url": "https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781",
+       "fetched_at": "2026-07-12T00:00:00.000Z"
+      }
+     }
+    ]
+   }
+  },
+  "answer": "200 {\"ok\":true,\"finding\":{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha one\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":1783814400000,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>,\"evidence\":[{\"id\":17,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"web\",\"githubOwner\":null,\"githubRepo\":null,\"githubPath\":null,\"githubRef\":null,\"githubLine\":null,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":\"https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781\",\"webFetchedAt\":1783814400000,\"commit\":null,\"createdAt\":<clock>}]},\"evidenceCount\":1}"
+ },
+ {
+  "step": {
+   "post": {
+    "dug_by": "[m5:digger]",
+    "as_of_ts": 1783814400000,
+    "as_of_commit": "abc123",
+    "topic": "a",
+    "subject": "alpha two",
+    "evidence": [
+     {
+      "kind": "web",
+      "web": {
+       "url": "https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781",
+       "fetched_at": "2026-07-12T00:00:00.000Z"
+      }
+     }
+    ]
+   }
+  },
+  "answer": "200 {\"ok\":true,\"finding\":{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha two\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":1783814400000,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>,\"evidence\":[{\"id\":18,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"web\",\"githubOwner\":null,\"githubRepo\":null,\"githubPath\":null,\"githubRef\":null,\"githubLine\":null,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":\"https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781\",\"webFetchedAt\":1783814400000,\"commit\":null,\"createdAt\":<clock>}]},\"evidenceCount\":1}"
+ },
+ {
+  "step": {
+   "post": {
+    "dug_by": "[m5:digger]",
+    "as_of_ts": 1783814400000,
+    "as_of_commit": "abc123",
+    "topic": "b",
+    "subject": "beta",
+    "evidence": [
+     {
+      "kind": "web",
+      "web": {
+       "url": "https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781",
+       "fetched_at": "2026-07-12T00:00:00.000Z"
+      }
+     }
+    ]
+   }
+  },
+  "answer": "200 {\"ok\":true,\"finding\":{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"beta\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":1783814400000,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"b\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>,\"evidence\":[{\"id\":19,\"findingId\":\"<uuid>\",\"tenantId\":\"default\",\"kind\":\"web\",\"githubOwner\":null,\"githubRepo\":null,\"githubPath\":null,\"githubRef\":null,\"githubLine\":null,\"sessionId\":null,\"sessionOracle\":null,\"oracleMsgFrom\":null,\"oracleMsgAt\":null,\"webUrl\":\"https://github.com/Soul-Brews-Studio/arra-oracle-v3/issues/2781\",\"webFetchedAt\":1783814400000,\"commit\":null,\"createdAt\":<clock>}]},\"evidenceCount\":1}"
+ },
+ {
+  "step": {
+   "get": "",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"beta\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"b\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha two\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha one\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"now\",\"relation\":null,\"object\":null,\"dugBy\":\"d\",\"asOfTs\":<clock>,\"asOfCommit\":null,\"confidence\":0.5,\"topic\":null,\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"mcp\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.3,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"composed\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.7,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"direct\",\"relation\":\"has\",\"object\":\"evidence\",\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.9,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":7,\"hasMore\":false}"
+ },
+ {
+  "step": {
+   "get": "?subject=alpha",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha two\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha one\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":2,\"hasMore\":false}"
+ },
+ {
+  "step": {
+   "get": "?topic=b",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"beta\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"b\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":1,\"hasMore\":false}"
+ },
+ {
+  "step": {
+   "get": "?topic=par",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"mcp\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.3,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"composed\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.7,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"direct\",\"relation\":\"has\",\"object\":\"evidence\",\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.9,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":3,\"hasMore\":false}"
+ },
+ {
+  "step": {
+   "get": "?subject=ALPHA",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha two\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha one\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":2,\"hasMore\":false}"
+ },
+ {
+  "step": {
+   "get": "?subject=alpha&topic=a&confidence=0.5",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha two\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha one\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":2,\"hasMore\":false}"
+ },
+ {
+  "step": {
+   "get": "?dug_by=%5Bm5%3Adigger%5D",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"beta\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"b\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha two\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha one\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"mcp\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.3,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"composed\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.7,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"direct\",\"relation\":\"has\",\"object\":\"evidence\",\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.9,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":6,\"hasMore\":false}"
+ },
+ {
+  "step": {
+   "get": "?dugBy=nobody",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[],\"total\":0,\"hasMore\":false}"
+ },
+ {
+  "step": {
+   "get": "?confidence=0.9",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"direct\",\"relation\":\"has\",\"object\":\"evidence\",\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.9,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":1,\"hasMore\":false}"
+ },
+ {
+  "step": {
+   "get": "?limit=2",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"beta\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"b\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha two\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":7,\"hasMore\":true}"
+ },
+ {
+  "step": {
+   "get": "?limit=2&offset=2",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha one\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"now\",\"relation\":null,\"object\":null,\"dugBy\":\"d\",\"asOfTs\":<clock>,\"asOfCommit\":null,\"confidence\":0.5,\"topic\":null,\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":7,\"hasMore\":true}"
+ },
+ {
+  "step": {
+   "get": "?limit=0&offset=-5",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"beta\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"b\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":7,\"hasMore\":true}"
+ },
+ {
+  "step": {
+   "get": "?limit=1000",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"beta\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"b\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha two\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha one\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"now\",\"relation\":null,\"object\":null,\"dugBy\":\"d\",\"asOfTs\":<clock>,\"asOfCommit\":null,\"confidence\":0.5,\"topic\":null,\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"mcp\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.3,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"composed\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.7,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"direct\",\"relation\":\"has\",\"object\":\"evidence\",\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.9,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":7,\"hasMore\":false}"
+ },
+ {
+  "step": {
+   "get": "?limit=abc",
+   "as": [
+    "asOfTs"
+   ]
+  },
+  "answer": "200 {\"ok\":true,\"findings\":[{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"beta\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"b\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha two\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"alpha one\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.5,\"topic\":\"a\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"now\",\"relation\":null,\"object\":null,\"dugBy\":\"d\",\"asOfTs\":<clock>,\"asOfCommit\":null,\"confidence\":0.5,\"topic\":null,\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"mcp\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.3,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"composed\",\"relation\":null,\"object\":null,\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.7,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>},{\"id\":\"<uuid>\",\"tenantId\":\"default\",\"subject\":\"direct\",\"relation\":\"has\",\"object\":\"evidence\",\"dugBy\":\"[m5:digger]\",\"asOfTs\":<clock>,\"asOfCommit\":\"abc123\",\"confidence\":0.9,\"topic\":\"parity\",\"frictionScore\":null,\"commissionedBy\":null,\"iterations\":1,\"createdAt\":<clock>,\"updatedAt\":<clock>}],\"total\":7,\"hasMore\":false}"
+ },
+ {
+  "step": {
+   "tool": "oracle_sessions",
+   "post": {
+    "projectsDir": "<root>",
+    "limit": 5
+   }
+  },
+  "answer": "{\"ok\":true,\"body\":{\"ok\":true,\"capability\":\"oracle_sessions\",\"scope\":\"single-machine\",\"note\":\"oracle_sessions is single-machine only: it scans local ~/.claude/projects/*/*.jsonl transcripts and is not fleet-wide.\",\"root\":\"<root>\",\"total\":2,\"sessions\":[{\"sessionId\":\"session-2781\",\"project\":\"arra-oracle-v3\",\"path\":\"<root>/arra-oracle-v3/session-2781.jsonl\",\"messageCount\":2,\"userMessages\":1,\"assistantMessages\":1,\"oracle\":\"[m5:digger]\",\"firstTimestamp\":1783814400000,\"lastTimestamp\":1783814460000,\"preview\":\"wire oracle_dig\"},{\"sessionId\":\"session-1000\",\"project\":\"older-project\",\"path\":\"<root>/older-project/session-1000.jsonl\",\"messageCount\":1,\"userMessages\":1,\"assistantMessages\":0,\"firstTimestamp\":1780272000000,\"lastTimestamp\":1780272000000,\"preview\":\"an older dig\"}]}}"
+ },
+ {
+  "step": {
+   "tool": "oracle_sessions",
+   "post": {
+    "projectsDir": "<root>/missing"
+   }
+  },
+  "answer": "{\"ok\":true,\"body\":{\"ok\":true,\"capability\":\"oracle_sessions\",\"scope\":\"single-machine\",\"note\":\"oracle_sessions is single-machine only: it scans local ~/.claude/projects/*/*.jsonl transcripts and is not fleet-wide.\",\"root\":\"<root>/missing\",\"total\":0,\"sessions\":[]}}"
+ }
+]
