@@ -57,7 +57,7 @@ describe('oracle_sessions is the owner\'s', () => {
   test('the owner\'s oracle_dig with sessions stores them', async () => {
     env({ ARRA_API_TOKEN: 'made-up-master' });
     const result = await oracleDig(ctxFor(freshDb(), 'blue', { subject: 's', dug_by: 'd', sessions: { projectsDir: sessionRoot(), limit: 1 } }, bearer('made-up-master'))) as any;
-    expect(result.body).toMatchObject({ evidenceCount: 1, finding: { tenantId: 'blue' } });
+    expect(result.body).toMatchObject({ evidenceCount: 1, finding: { tenantId: 'blue', evidence: [{ kind: 'session', tenantId: 'blue' }] } });
   });
 
   test('oracle_sessions is not marked readOnly, so a read-only member does not see it', () => {

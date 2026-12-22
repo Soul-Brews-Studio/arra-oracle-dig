@@ -47,14 +47,16 @@ export async function bridgeTraceToGithubEvidence(
   const tracePayload = await handlers.handleTrace(input.trace);
   if (tracePayload.success === false) throw new Error(`oracle_trace failed: ${JSON.stringify(tracePayload)}`);
 
-  const traceList = await handlers.handleTraceList(input.listInput ?? {
-    limit: 20,
-    project: input.trace.project,
-    query: input.trace.query,
-  });
+  const traceId = stringValue(tracePayload.trace_id);
+  let traceList: TraceJson;
+  try {
+    traceList = await handlers.handleTraceList(input.listInput ?? { limit: 20, project: input.trace.project, query: input.trace.query });
+  } catch (error) {
+    throw new Error(`the trace was stored (trace_id ${traceId ?? 'not given'}), but listing traces failed, so no finding was stored: ${error instanceof Error ? error.message : String(error)}`);
+  }
 
   return {
-    traceId: stringValue(tracePayload.trace_id),
+    traceId,
     trace: tracePayload,
     traceList,
     // oracle_trace stores, but does not echo, dig points; derive evidence from the exact found* payload sent above.

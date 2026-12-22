@@ -33,6 +33,15 @@ describe('plugin.json shape', () => {
     expect(manifest.mcpTools[0].inputSchema.required).toEqual(['subject', 'dug_by']);
   });
 
+  test('the texts about sessions say what happens: the owner over REST, a tool call refused', () => {
+    const [dig, sessions] = manifest.mcpTools;
+    for (const said of [dig.description, dig.inputSchema.properties.sessions.description, sessions.description]) {
+      expect(said).toMatch(/owner/i);
+      expect(said).toContain('POST /api/plugins/oracle-dig');
+      expect(said).toMatch(/tool call.*refused|refused as a tool call/);
+    }
+  });
+
   test('the menu is the catalog\'s: memory > Dig, order 80, also /dig; the page itself is still core\'s React page, so there is no `pages`', () => {
     expect(manifest.menu).toEqual([{ section: 'memory', label: 'Dig', path: '/oracle-dig', also: ['/dig'], order: 80 }]);
     expect(manifest.pages).toBeUndefined();

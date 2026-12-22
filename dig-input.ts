@@ -81,10 +81,14 @@ function nested(record: JsonRecord, key: string): JsonRecord {
   return isRecord(record[key]) ? record[key] as JsonRecord : {};
 }
 
-/** `tenant`: the caller's space, where the finding is stored. A tenantId / tenant_id in the arguments may only repeat it. */
+/** The names arra reads a space from in tool arguments (src/mcp/tenant.ts). */
+const SPACE_KEYS = ['tenantId', 'tenant_id', 'tenant', 'orgId', 'org_id'] as const;
+
+/** `tenant`: the caller's space, where the finding is stored. A space named in the arguments may only repeat it. */
 export function findingInput(raw: JsonRecord, id: string, tenant: string): InsertFindingInput {
-  for (const named of [text(raw.tenantId), text(raw.tenant_id)]) {
-    if (named && named.toLowerCase() !== tenant.toLowerCase()) throw new DigRefusal('a finding is stored in the caller\'s own space: tenantId may not name another one');
+  for (const key of SPACE_KEYS) {
+    const named = text(raw[key]);
+    if (named && named.toLowerCase() !== tenant.toLowerCase()) throw new DigRefusal(`a finding is stored in the caller's own space: ${key} may not name another one`);
   }
   return {
     id,

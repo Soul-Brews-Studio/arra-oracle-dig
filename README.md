@@ -15,9 +15,11 @@ Install straight from GitHub. The installer clones the whole repo (`git clone --
 
 ## Changes in 1.1.0
 
-- **Spaces.** A finding, its evidence and the trace behind it are stored and listed in the caller's space only. A `tenantId` argument that names another space is refused (it used to win). Rows already stored stay where they are.
-- **A trace in a space with a token.** A REST call passes on the `X-Oracle-Tenant-Token` it came with. A tool call has no request, so it needs `ORACLE_TENANT_TOKEN` in the process; without it arra refuses the trace and `oracle_dig` stores nothing. Send such a dig over REST.
+- **Spaces.** A finding, its evidence and the trace behind it are stored and listed in the caller's space only. A `tenantId`, `tenant_id`, `tenant`, `orgId` or `org_id` argument that names another space is refused (`tenantId` used to win). Rows already stored stay where they are.
+- **A trace in a space with a token.** A REST call passes on the `X-Oracle-Tenant-Token` it came with. A tool call has no request, so it needs `ORACLE_TENANT_TOKEN` in the process, sent only for the space `ORACLE_TENANT_ID` names; without it arra refuses the trace and `oracle_dig` stores nothing. Send such a dig over REST.
+- **A trace stays on this machine.** When the address of arra is not a loopback address (`127.0.0.0/8`, `::1`, `localhost`), no space token is sent and the trace of a named space is refused, also when the address is this server's own public name. Redirects are not followed, and a loopback request does not go through `HTTP_PROXY`.
 - **Sessions are the owner's.** Transcript previews cover the whole machine, so they are answered only to a REST request with the server's master token as Bearer (`ORACLE_MCP_HTTP_TOKEN`, else `ARRA_API_TOKEN`, or `ARRA_API_KEY`). `oracle_sessions` as a tool, and `oracle_dig` with `sessions` as a tool, are now refused for everyone, the owner too: arra does not yet tell a plugin who is calling. The owner uses `POST /api/plugins/oracle-dig` with `"sessions"`. On a server with no token, nobody gets sessions.
+- **One admin token.** The request must pass arra's own route check and be the master token. When `ORACLE_MCP_HTTP_TOKEN` and `ARRA_API_TOKEN` are both set and differ, no Bearer does both: the first gets 401 from arra, the second 403 from this plugin, so nobody gets sessions. Give both the same value to use them. An `ARRA_API_KEY` that differs from `ARRA_API_TOKEN` closes the route to every Bearer in the same way.
 
 ## Quick start
 
@@ -42,7 +44,8 @@ Evidence kinds: `github` (owner, repo, path, ref, line, commit), `session` (id, 
 |---|---|---|
 | `ORACLE_HTTP_URL` | `http://127.0.0.1:47778` | where arra's REST routes are; `ORACLE_API`, `NEO_ARRA_API` and `ORACLE_PORT` are read too, in the order the MCP proxy does |
 | `ARRA_API_TOKEN` / `ARRA_API_KEY` | none | sent as `Authorization: Bearer ...` to arra when set; also what the owner shows for sessions |
-| `ORACLE_TENANT_TOKEN` | none | the space token for a trace from a call with no request (a tool call) |
+| `ORACLE_TENANT_TOKEN` | none | the space token for a trace from a call with no request (a tool call), sent only in the space of `ORACLE_TENANT_ID` |
+| `ORACLE_TENANT_ID` | none | the space `ORACLE_TENANT_TOKEN` belongs to (`default` for the default space) |
 | `ARRA_DIR` (tests) | `../arra-oracle-v3` | a checkout of arra-oracle-v3 with `node_modules` |
 | `ARRA_PLUGINS` | `~/.arra/plugins` | where `just install` copies the plugin |
 | `ARRA_REF` (CI) | `alpha` | the arra tag or branch CI tests against |

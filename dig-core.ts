@@ -23,12 +23,34 @@ export function coreBase(env: Record<string, string | undefined> = process.env):
   return `http://127.0.0.1:${env.ORACLE_PORT?.trim() || env.PORT?.trim() || 47778}`;
 }
 
-function headers(json: boolean, space: TraceSpace, env: Record<string, string | undefined>): Record<string, string> {
+/** Is the address this machine itself? The rule of arra's src/arra/loopback-base.ts: 127.0.0.0/8, ::1, localhost. */
+function isLoopbackBase(base: string): boolean {
+  let host: string;
+  try { host = new URL(base).hostname.toLowerCase(); } catch { return false; }
+  if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
+  if (host === 'localhost' || host === '::1') return true;
+  return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+}
+
+/** The address as an error text may show it: no user name, password or query; a text that is no http address is not repeated. */
+function shownAddress(base: string): { text: string; plain: boolean } {
+  try {
+    const url = new URL(base);
+    if (url.protocol === 'http:' || url.protocol === 'https:') {
+      return { text: `${url.protocol}//${url.host}${url.pathname}`.replace(/\/+$/, ''), plain: !url.username && !url.password && !url.search };
+    }
+  } catch { /* not an address */ }
+  return { text: 'the configured address', plain: false };
+}
+
+function headers(json: boolean, space: TraceSpace, local: boolean, env: Record<string, string | undefined>): Record<string, string> {
   const out: Record<string, string> = { 'x-oracle-tenant': space.id };
-  // A tool call has no request: then the token this process was handed for itself, as arra's MCP proxy sends it. The
-  // server's ORACLE_TENANT_TOKENS list is not read: it would open any space, whoever asked.
-  const own = space.token ?? env.ORACLE_TENANT_TOKEN?.trim();
-  if (own) out['x-oracle-tenant-token'] = own;
+  // A tool call has no request: then the token this process was handed for itself, and only in the space it was handed for
+  // (ORACLE_TENANT_ID). The server's ORACLE_TENANT_TOKENS list is not read: it would open any space, whoever asked.
+  const forSpace = env.ORACLE_TENANT_ID?.trim().toLowerCase() === space.id.toLowerCase();
+  const own = space.token ?? (forSpace ? env.ORACLE_TENANT_TOKEN?.trim() : undefined);
+  // A space's token never leaves this machine.
+  if (own && local) out['x-oracle-tenant-token'] = own;
   if (json) out['content-type'] = 'application/json';
   const token = env.ARRA_API_TOKEN?.trim() || env.ARRA_API_KEY?.trim();
   if (token) out.authorization = `Bearer ${token}`;
@@ -36,12 +58,24 @@ function headers(json: boolean, space: TraceSpace, env: Record<string, string | 
 }
 
 async function call(method: string, path: string, body: unknown, space: TraceSpace, env: Record<string, string | undefined>, signal?: AbortSignal): Promise<{ status: number; json: TraceJson }> {
-  const url = `${coreBase(env)}${path}`;
+  const base = coreBase(env);
+  const local = isLoopbackBase(base);
+  // The host cannot say which address is this server's own, so only a loopback address is known to be it.
+  if (!local && space.id.toLowerCase() !== 'default') {
+    throw new Error(`oracle_trace failed: the trace of a named space is sent to this machine only, and ${shownAddress(base).text} is not a loopback address. `
+      + 'Set ORACLE_HTTP_URL to the loopback address of arra, such as http://127.0.0.1:47778.');
+  }
   let response: Response;
   try {
-    response = await fetch(url, { method, headers: headers(body !== undefined, space, env), body: body === undefined ? undefined : JSON.stringify(body), signal });
+    // redirect: the space, its token and the trace go to the configured address and nowhere it points on to.
+    // proxy: without it Bun hands a loopback request to HTTP_PROXY, token and all.
+    const direct = local ? { proxy: false } : {};
+    response = await fetch(`${base}${path}`, { ...(direct as object), method, redirect: 'error', headers: headers(body !== undefined, space, local, env), body: body === undefined ? undefined : JSON.stringify(body), signal });
   } catch (error) {
-    throw new Error(`oracle_trace failed: arra is not reachable at ${coreBase(env)} (${error instanceof Error ? error.message : String(error)})`);
+    const shown = shownAddress(base);
+    // The message of the runtime may repeat the address, so it is added only when the address holds nothing to hide.
+    const detail = shown.plain ? ` (${error instanceof Error ? error.message : String(error)})` : '';
+    throw new Error(`oracle_trace failed: arra is not reachable at ${shown.text}${detail}`);
   }
   const text = await response.text();
   let json: TraceJson;

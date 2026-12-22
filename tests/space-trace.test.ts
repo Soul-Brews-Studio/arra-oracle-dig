@@ -10,7 +10,7 @@ const undo: Array<() => void> = [];
 afterEach(() => { while (undo.length) undo.pop()!(); });
 function core(refuse = false, env: Record<string, string | undefined> = {}) {
   const fake = fakeCore(refuse);
-  undo.push(fake.stop, withEnv({ ORACLE_HTTP_URL: fake.url, ORACLE_TENANT_TOKEN: undefined, ...env }));
+  undo.push(fake.stop, withEnv({ ORACLE_HTTP_URL: fake.url, ORACLE_TENANT_TOKEN: undefined, ORACLE_TENANT_ID: undefined, ...env }));
   return fake;
 }
 
@@ -24,7 +24,7 @@ describe('the trace follows the caller\'s space', () => {
   });
 
   test('a tool call has no request: the process\'s own ORACLE_TENANT_TOKEN goes along, the server\'s token list is not read', async () => {
-    const fake = core(false, { ORACLE_TENANT_TOKEN: 'made-up-own', ORACLE_TENANT_TOKENS: 'blue=from-the-list' });
+    const fake = core(false, { ORACLE_TENANT_ID: 'Blue', ORACLE_TENANT_TOKEN: 'made-up-own', ORACLE_TENANT_TOKENS: 'blue=from-the-list' });
     await oracleDig(ctxFor(freshDb(), 'blue', body));
     expect(fake.seen.map((s) => [s.space, s.token])).toEqual([['blue', 'made-up-own'], ['blue', 'made-up-own']]);
     const without = core(false, { ORACLE_TENANT_TOKENS: 'blue=from-the-list' });

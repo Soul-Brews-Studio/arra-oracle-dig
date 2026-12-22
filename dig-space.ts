@@ -15,7 +15,9 @@ export interface CallerSpace { id: string; token?: string; scope: SpaceScope }
 export function callerSpace(ctx: PluginContext): CallerSpace {
   const tenant = ctx.host?.tenant;
   if (!tenant) throw new DigRefusal('oracle-dig needs ctx.host.tenant to know the caller\'s space: run it on arra with plugin SDK 0.2.0 or later');
-  const id = tenant.id();
+  const id: unknown = tenant.id();
+  // No id, or '*' (every space), is not a space to write in: never `default` in its place.
+  if (typeof id !== 'string' || !id.trim() || id.trim() === '*') throw new DigRefusal('oracle-dig: the host did not give the space id of this call');
   return {
     id,
     token: ctx.request?.headers.get('x-oracle-tenant-token')?.trim() || undefined,

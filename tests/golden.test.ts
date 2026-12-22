@@ -57,8 +57,14 @@ test('replayed against the plugin alone, every step answers the recorded status 
 test('the tools and the route are core\'s declarations: names, schemas, descriptions, handlers, flags (the plugin only adds timeoutMs)', async () => {
   const core = await Bun.file(join(import.meta.dir, 'golden/core-manifest.json')).json();
   const noTimeout = (list: any[]) => list.map(({ timeoutMs, ...rest }) => rest);
-  // one change on purpose: oracle_sessions is no longer readOnly, so a read-only member does not see it
-  expect(noTimeout(manifest.mcpTools)).toEqual(core.mcpTools.map((t: any) => t.name === 'oracle_sessions' ? { ...t, readOnly: false } : t));
+  // changes on purpose: oracle_sessions is no longer readOnly, so a read-only member does not see it, and the three texts
+  // about sessions say who gets them (tests/manifest.test.ts)
+  const [dig, sessions] = manifest.mcpTools;
+  const expected = structuredClone(core.mcpTools);
+  Object.assign(expected[0], { description: dig.description });
+  expected[0].inputSchema.properties.sessions.description = dig.inputSchema.properties.sessions.description;
+  Object.assign(expected[1], { description: sessions.description, readOnly: false });
+  expect(noTimeout(manifest.mcpTools)).toEqual(expected);
   expect(noTimeout(manifest.apiRoutes)).toEqual(core.apiRoutes);
   for (const entry of [...manifest.mcpTools, ...manifest.apiRoutes]) expect(entry.timeoutMs).toBe(30000);
 });
