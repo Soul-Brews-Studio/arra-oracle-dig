@@ -21,16 +21,25 @@ describe('plugin.json shape', () => {
     expect(manifest.apiRoutes).toEqual([{ path: '/api/plugins/oracle-dig', methods: ['GET', 'POST'], handler: 'oracleDigApiRoute', timeoutMs: 30000 }]);
   });
 
-  test('two MCP tools with the names, handlers, groups and honesty flags core has', () => {
+  test('two MCP tools with the names, handlers and groups core has; neither is readOnly', () => {
     expect(manifest.mcpTools.map((t: any) => [t.name, t.handler, t.group, t.readOnly])).toEqual([
       ['oracle_dig', 'oracleDig', 'dig', false],
-      ['oracle_sessions', 'oracleSessionsTool', 'dig', true],
+      ['oracle_sessions', 'oracleSessionsTool', 'dig', false],
     ]);
     for (const t of manifest.mcpTools) {
       expect(t.inputSchema.type).toBe('object');
       expect(t.description.length).toBeGreaterThan(20);
     }
     expect(manifest.mcpTools[0].inputSchema.required).toEqual(['subject', 'dug_by']);
+  });
+
+  test('the texts about sessions say what happens: the owner over REST, a tool call refused', () => {
+    const [dig, sessions] = manifest.mcpTools;
+    for (const said of [dig.description, dig.inputSchema.properties.sessions.description, sessions.description]) {
+      expect(said).toMatch(/owner/i);
+      expect(said).toContain('POST /api/plugins/oracle-dig');
+      expect(said).toMatch(/tool call.*refused|refused as a tool call/);
+    }
   });
 
   test('the menu is the catalog\'s: memory > Dig, order 80, also /dig; the page itself is still core\'s React page, so there is no `pages`', () => {

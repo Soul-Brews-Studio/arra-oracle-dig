@@ -1,9 +1,11 @@
 // dig-store.ts: the data layer of oracle_findings and oracle_finding_evidence, plain SQL through ctx.host.db (needs
 // `host.write: ["db"]`; the two tables are the plugin's own). Core does the same with Drizzle (src/plugins/oracle-dig/
 // store.ts, list.ts, get.ts); the rows leave here in the SAME camelCase shape and key order Drizzle gives them, so the
-// JSON a route or tool answers is byte for byte what core answers. Every function takes the handle first.
+// JSON a route or tool answers is byte for byte what core answers. Every function takes the handle first;
+// every read of a finding or of evidence takes the caller's space scope (dig-space.ts).
 import { randomUUID } from 'node:crypto';
 import type { HostDb } from './plugin-sdk.d.ts';
+import type { SpaceScope } from './dig-space.ts';
 import type { Evidence, Finding, FindingWithEvidence, InsertEvidenceInput, InsertFindingInput, ListFindingsInput, ListFindingsResult } from './dig-types.ts';
 
 type Row = Record<string, unknown>;
@@ -73,24 +75,27 @@ export function insertEvidence(db: DigDb, input: InsertEvidenceInput): Evidence 
   return toObject<Evidence>(EVIDENCE_COLUMNS, row);
 }
 
-export function getFinding(db: DigDb, id: string): FindingWithEvidence | null {
-  const row = db.get<Row>(`SELECT ${select(FINDING_COLUMNS)} FROM oracle_findings WHERE id = ?`, [id]);
+export function getFinding(db: DigDb, id: string, scope: SpaceScope): FindingWithEvidence | null {
+  const own = scope('oracle_findings');
+  const row = db.get<Row>(`SELECT ${select(FINDING_COLUMNS)} FROM oracle_findings WHERE id = ? ${own.clause}`, [id, ...own.params]);
   if (!row) return null;
-  const evidence = db.all<Row>(`SELECT ${select(EVIDENCE_COLUMNS)} FROM oracle_finding_evidence WHERE finding_id = ? ORDER BY id ASC`, [id]);
+  const its = scope('oracle_finding_evidence');
+  const evidence = db.all<Row>(`SELECT ${select(EVIDENCE_COLUMNS)} FROM oracle_finding_evidence WHERE finding_id = ? ${its.clause} ORDER BY id ASC`, [id, ...its.params]);
   return { ...toObject<Finding>(FINDING_COLUMNS, row), evidence: evidence.map((item) => toObject<Evidence>(EVIDENCE_COLUMNS, item)) };
 }
 
-export function listFindings(db: DigDb, input: ListFindingsInput = {}): ListFindingsResult {
+export function listFindings(db: DigDb, scope: SpaceScope, input: ListFindingsInput = {}): ListFindingsResult {
   const limit = boundedInteger(input.limit, 20, 1, 100);
   const offset = boundedInteger(input.offset, 0, 0, 10_000);
-  const conditions: string[] = [];
-  const params: Array<string | number> = [];
+  const own = scope('oracle_findings');
+  const conditions: string[] = [own.clause.replace(/^AND /, '')];
+  const params: Array<string | number> = [...own.params];
   const dugBy = input.dugBy ?? input.dug_by;
   if (input.subject) { conditions.push('subject LIKE ?'); params.push(`%${input.subject}%`); }
   if (input.topic) { conditions.push('topic LIKE ?'); params.push(`%${input.topic}%`); }
   if (dugBy) { conditions.push('dug_by = ?'); params.push(dugBy); }
   if (input.confidence !== undefined) { conditions.push('confidence = ?'); params.push(input.confidence); }
-  const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
+  const where = ` WHERE ${conditions.join(' AND ')}`;
   const total = db.get<{ n: number }>(`SELECT count(*) AS n FROM oracle_findings${where}`, params)?.n ?? 0;
   const rows = db.all<Row>(`SELECT ${select(FINDING_COLUMNS)} FROM oracle_findings${where} ORDER BY updated_at DESC LIMIT ? OFFSET ?`, [...params, limit, offset]);
   const findings = rows.map((row) => toObject<Finding>(FINDING_COLUMNS, row));

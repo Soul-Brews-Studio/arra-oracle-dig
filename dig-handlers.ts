@@ -1,16 +1,17 @@
 // dig-handlers.ts: the two MCP tools (oracle_dig, oracle_sessions) and the one API route (GET, POST /api/plugins/oracle-dig).
-// Copied from core's src/plugins/oracle-dig/index.ts; what changed: the data layer is ctx.host.db, the tenant default is
-// ctx.host.tenant, the trace bridge is dig-core.ts (REST). The answers are the bytes core answers.
+// Copied from core's src/plugins/oracle-dig/index.ts; what changed: the data layer is ctx.host.db, every write, read and
+// trace is in the caller's space and sessions are the owner's (dig-space.ts), the trace bridge is dig-core.ts (REST).
 import { randomUUID } from 'node:crypto';
 import { getFinding, insertEvidence, insertFinding, listFindings, type DigDb } from './dig-store.ts';
-import { directEvidence, findingInput, hostTenant, inputRecord, listInput, sessionEvidence, sessionOptions, traceInput, wantsSessions, type PluginContext } from './dig-input.ts';
+import { directEvidence, findingInput, inputRecord, listInput, sessionEvidence, sessionOptions, traceInput, wantsSessions, type PluginContext } from './dig-input.ts';
 import { oracleSessions } from './dig-sessions.ts';
+import { callerSpace, DigRefusal, requireOwner } from './dig-space.ts';
 import { bridgeTraceToGithubEvidence, traceHandlersFor } from './dig-trace.ts';
 import type { InsertEvidenceInput } from './dig-types.ts';
 
 type PluginResult = { ok: boolean; body?: unknown; error?: string; status?: number };
 
-function failure(error: unknown, status = 400): PluginResult {
+function failure(error: unknown, status = error instanceof DigRefusal ? error.status : 400): PluginResult {
   return { ok: false, status, error: error instanceof Error ? error.message : String(error) };
 }
 
@@ -25,24 +26,26 @@ export async function oracleDig(ctx: PluginContext): Promise<PluginResult> {
   try {
     const db = dbOf(ctx);
     const raw = inputRecord(ctx);
+    const space = callerSpace(ctx);
+    if (wantsSessions(raw)) requireOwner(ctx); // before anything is traced or stored
     const id = randomUUID();
-    const finding = findingInput(raw, id, hostTenant(ctx));
-    const rows = directEvidence(raw, id, finding.tenantId ?? 'default');
+    const finding = findingInput(raw, id, space.id);
+    const rows = directEvidence(raw, id, space.id);
     const trace = traceInput(raw);
     const traceResult = trace ? await bridgeTraceToGithubEvidence({
       findingId: id,
-      tenantId: finding.tenantId ?? undefined,
+      tenantId: space.id,
       asOfCommit: finding.asOfCommit ?? undefined,
       trace,
-    }, traceHandlersFor(ctx.signal)) : undefined;
+    }, traceHandlersFor(space, ctx.signal)) : undefined;
     if (traceResult) rows.push(...traceResult.evidenceRows as InsertEvidenceInput[]);
     const sessions = wantsSessions(raw) ? await oracleSessions(sessionOptions(raw)) : undefined;
-    if (sessions) rows.push(...sessionEvidence(sessions, id, finding.tenantId ?? 'default', finding.dugBy));
+    if (sessions) rows.push(...sessionEvidence(sessions, id, space.id, finding.dugBy));
     if (rows.length === 0) throw new Error('oracle_dig requires evidence[], trace dig points, or session results');
 
     const stored = insertFinding(db, finding);
     const evidence = rows.map((row) => insertEvidence(db, row));
-    return { ok: true, body: { ok: true, finding: getFinding(db, stored.id), evidenceCount: evidence.length, trace: traceResult, sessions } };
+    return { ok: true, body: { ok: true, finding: getFinding(db, stored.id, space.scope), evidenceCount: evidence.length, trace: traceResult, sessions } };
   } catch (error) {
     return failure(error);
   }
@@ -50,6 +53,7 @@ export async function oracleDig(ctx: PluginContext): Promise<PluginResult> {
 
 export async function oracleSessionsTool(ctx: PluginContext): Promise<PluginResult> {
   try {
+    requireOwner(ctx);
     return { ok: true, body: { ok: true, ...(await oracleSessions(sessionOptions(inputRecord(ctx)))) } };
   } catch (error) {
     return failure(error);
@@ -58,7 +62,13 @@ export async function oracleSessionsTool(ctx: PluginContext): Promise<PluginResu
 
 export async function oracleDigApiRoute(ctx: PluginContext): Promise<PluginResult> {
   const method = ctx.request?.method.toUpperCase() ?? 'GET';
-  if (method === 'GET') return { ok: true, body: { ok: true, ...listFindings(dbOf(ctx), listInput(inputRecord(ctx))) } };
+  if (method === 'GET') {
+    try {
+      return { ok: true, body: { ok: true, ...listFindings(dbOf(ctx), callerSpace(ctx).scope, listInput(inputRecord(ctx))) } };
+    } catch (error) {
+      return failure(error);
+    }
+  }
   if (method === 'POST') return oracleDig(ctx);
   return failure('method not allowed', 405);
 }

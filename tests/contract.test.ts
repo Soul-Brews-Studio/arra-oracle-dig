@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { arra, manifest, stage } from './helpers.ts';
 import { coreDb, loadPlugin, sessionRoot, tempDir } from './rig.ts';
+import { withEnv } from './fake-host.ts';
 
 const edit = (fn: (m: any) => void) => (dir: string) => {
   const file = join(dir, 'plugin.json');
@@ -54,13 +55,20 @@ describe('the handlers answer through the loader', () => {
     expect(list.findings[0].id).toBe(body.finding.id);
   });
 
-  test('the MCP tools read their arguments from the body; oracle_sessions scans a projects folder', async () => {
+  test('the MCP tools read their arguments from the body; a tool call gets no sessions, the owner\'s POST does', async () => {
     const { runtime } = await loadPlugin(await coreDb(join(tempDir(), 'oracle.db')));
     const sessions = await runtime.callMcpTool('oracle_sessions', { projectsDir: sessionRoot(), limit: 1 }) as any;
-    expect(sessions).toMatchObject({ ok: true, body: { ok: true, capability: 'oracle_sessions', total: 2 } });
-    expect(sessions.body.sessions[0]).toMatchObject({ sessionId: 'session-2781', messageCount: 2, oracle: '[m5:digger]' });
-    const dug = await runtime.callMcpTool('oracle_dig', { subject: 'tool', dug_by: 'x', sessions: { projectsDir: sessionRoot(), limit: 1 } }) as any;
-    expect(dug).toMatchObject({ ok: true, body: { ok: true, evidenceCount: 1, finding: { evidence: [{ kind: 'session', sessionId: 'session-2781' }] } } });
+    expect(sessions).toMatchObject({ ok: false, status: 403, error: expect.stringContaining('only the owner') });
+    const undo = withEnv({ ARRA_API_KEY: 'made-up-key' });
+    try {
+      const res = await runtime.routes[0].handle(new Request('http://local/api/plugins/oracle-dig', {
+        method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer made-up-key' },
+        body: JSON.stringify({ subject: 'tool', dug_by: 'x', sessions: { projectsDir: sessionRoot(), limit: 1 } }),
+      }));
+      const dug = await res.json() as any;
+      expect(dug).toMatchObject({ ok: true, evidenceCount: 1, finding: { evidence: [{ kind: 'session', sessionId: 'session-2781' }] } });
+      expect(dug.sessions.sessions[0]).toMatchObject({ sessionId: 'session-2781', messageCount: 2, oracle: '[m5:digger]' });
+    } finally { undo(); }
   });
 
   test('errors keep core\'s words and status: 400 with { ok:false, error }', async () => {
@@ -78,13 +86,13 @@ const dig = { subject: 'host', dug_by: 'd', evidence: [{ kind: 'web', web: { url
 const post = (runtime: any, body: unknown) => runtime.routes[0].handle(new Request('http://local/api/plugins/oracle-dig', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
 
 describe('what ctx.host gives the handlers', () => {
-  test('the tenant of the caller is the default of a write; a tenantId in the arguments still wins (as in core)', async () => {
+  test('the tenant of the caller is where a write goes; a tenantId naming another one is refused', async () => {
     const { runWithTenant } = await arra('middleware/tenant.ts');
     const { runtime } = await loadPlugin(await coreDb(join(tempDir(), 'oracle.db')));
     const own = await runWithTenant('acme', async () => (await (await post(runtime, dig)).json()) as any);
     expect(own.finding).toMatchObject({ tenantId: 'acme', evidence: [{ tenantId: 'acme' }] });
     const named = await runWithTenant('acme', async () => (await (await post(runtime, { ...dig, tenantId: 'other' })).json()) as any);
-    expect(named.finding).toMatchObject({ tenantId: 'other' });
+    expect(named).toMatchObject({ ok: false, error: expect.stringContaining('another one') });
     expect(((await (await post(runtime, dig)).json()) as any).finding.tenantId).toBe('default');
   });
 

@@ -1,6 +1,6 @@
 {
   "name": "oracle-dig",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "description": "Provenance-first oracle_dig findings store with trace and local session evidence. Owns oracle_findings and oracle_finding_evidence (adopted from core, rows stay).",
   "entry": "./index.ts",
   "sdk": "^0.2.0",
@@ -29,7 +29,7 @@
   "mcpTools": [
     {
       "name": "oracle_dig",
-      "description": "Store a relationship finding with typed provenance evidence, optionally composing oracle_trace and oracle_sessions results.",
+      "description": "Store a relationship finding with typed provenance evidence, optionally composing oracle_trace results. Session evidence is for the owner only, over POST /api/plugins/oracle-dig; a tool call that asks for sessions is refused.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -69,7 +69,7 @@
             "description": "Optional oracle_trace CreateTraceInput to convert into GitHub evidence."
           },
           "sessions": {
-            "description": "Optional oracle_sessions options, or false to skip session evidence."
+            "description": "false to skip session evidence. Options for a session scan are accepted only from the owner over POST /api/plugins/oracle-dig; a tool call with them is refused."
           }
         },
         "required": [
@@ -86,7 +86,7 @@
     },
     {
       "name": "oracle_sessions",
-      "description": "Scan local Claude session JSONL files on this machine only; not a fleet-wide session search.",
+      "description": "Owner only, and always refused as a tool call, because a tool cannot show who is calling. The owner gets this scan of this machine's Claude session files with POST /api/plugins/oracle-dig, \"sessions\" and the server's master token as Bearer.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -104,7 +104,7 @@
       "handler": "oracleSessionsTool",
       "group": "dig",
       "enabled": true,
-      "readOnly": true,
+      "readOnly": false,
       "enabledByDefault": true,
       "timeoutMs": 30000
     }
