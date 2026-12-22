@@ -43,12 +43,23 @@ function shownAddress(base: string): { text: string; plain: boolean } {
   return { text: 'the configured address', plain: false };
 }
 
+/** The space the process's ORACLE_TENANT_TOKEN belongs to. */
+function processSpace(env: Record<string, string | undefined>): string | undefined {
+  return (env.ORACLE_TENANT_ID?.trim() || env.ORACLE_TENANT?.trim())?.toLowerCase();
+}
+
+/** Added to arra's token refusal when the process holds a token that was not sent: a space named by argument does not say whose it is. */
+function unsentHint(json: TraceJson, space: TraceSpace, env: Record<string, string | undefined>): string {
+  if (space.token || !env.ORACLE_TENANT_TOKEN?.trim() || processSpace(env) === space.id.toLowerCase()) return '';
+  if (!/tenant token/i.test(String(json.error ?? ''))) return '';
+  return ' (ORACLE_TENANT_TOKEN was not sent: it goes only with the space ORACLE_TENANT_ID or ORACLE_TENANT names; naming the space by argument is not enough)';
+}
+
 function headers(json: boolean, space: TraceSpace, local: boolean, env: Record<string, string | undefined>): Record<string, string> {
   const out: Record<string, string> = { 'x-oracle-tenant': space.id };
   // A tool call has no request: then the token this process was handed for itself, and only in the space it was handed for
-  // (ORACLE_TENANT_ID). The server's ORACLE_TENANT_TOKENS list is not read: it would open any space, whoever asked.
-  const forSpace = env.ORACLE_TENANT_ID?.trim().toLowerCase() === space.id.toLowerCase();
-  const own = space.token ?? (forSpace ? env.ORACLE_TENANT_TOKEN?.trim() : undefined);
+  // (ORACLE_TENANT_ID, else ORACLE_TENANT, as core reads them). The server's ORACLE_TENANT_TOKENS list is not read: it would open any space, whoever asked.
+  const own = space.token ?? (processSpace(env) === space.id.toLowerCase() ? env.ORACLE_TENANT_TOKEN?.trim() : undefined);
   // A space's token never leaves this machine.
   if (own && local) out['x-oracle-tenant-token'] = own;
   if (json) out['content-type'] = 'application/json';
@@ -94,7 +105,7 @@ export async function coreTrace(input: CreateTraceInput, space: TraceSpace, env:
     throw new Error(`oracle_trace failed: ${JSON.stringify(payload)}`);
   }
   const { status, json } = await call('POST', '/api/traces', input, space, env, signal);
-  if (status >= 400 || json.success === false) throw new Error(`oracle_trace failed: ${JSON.stringify(json)}`);
+  if (status >= 400 || json.success === false) throw new Error(`oracle_trace failed: ${JSON.stringify(json)}${unsentHint(json, space, env)}`);
   return json;
 }
 

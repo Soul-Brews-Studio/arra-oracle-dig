@@ -10,7 +10,7 @@ const undo: Array<() => void> = [];
 afterEach(() => { while (undo.length) undo.pop()!(); });
 function core(refuse = false, env: Record<string, string | undefined> = {}) {
   const fake = fakeCore(refuse);
-  undo.push(fake.stop, withEnv({ ORACLE_HTTP_URL: fake.url, ORACLE_TENANT_TOKEN: undefined, ORACLE_TENANT_ID: undefined, ...env }));
+  undo.push(fake.stop, withEnv({ ORACLE_HTTP_URL: fake.url, ORACLE_TENANT_TOKEN: undefined, ORACLE_TENANT_ID: undefined, ORACLE_TENANT: undefined, ...env }));
   return fake;
 }
 

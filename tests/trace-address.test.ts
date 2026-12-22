@@ -8,7 +8,7 @@ import { apiRequest, ctxFor, fakeCore, freshDb, withEnv } from './fake-host.ts';
 
 const body = { subject: 'made-up', dug_by: 'd', trace: { query: 'a made-up question', foundFiles: [{ path: 'a.md' }] } };
 const count = (db: ReturnType<typeof freshDb>) => db.get<{ n: number }>('SELECT count(*) AS n FROM oracle_findings')!.n;
-const clean = { ORACLE_HTTP_URL: undefined, ORACLE_API: undefined, NEO_ARRA_API: undefined, ORACLE_TENANT_ID: undefined, ORACLE_TENANT_TOKEN: undefined };
+const clean = { ORACLE_HTTP_URL: undefined, ORACLE_API: undefined, NEO_ARRA_API: undefined, ORACLE_TENANT_ID: undefined, ORACLE_TENANT: undefined, ORACLE_TENANT_TOKEN: undefined };
 
 const undo: Array<() => void> = [];
 afterEach(() => { while (undo.length) undo.pop()!(); });
@@ -50,7 +50,7 @@ describe('a proxy in the environment', () => {
 });
 
 describe('an address that is not loopback', () => {
-  const away = ['http://arra.example.test', 'https://192.0.2.7:47778', 'http://127.0.0.1.example.test', 'http://127.0.0.1@arra.example.test', 'http://localhost.example.test', 'not an address'];
+  const away = ['http://arra.example.test', 'https://192.0.2.7:47778', 'http://127.0.0.1.example.test', 'http://127.0.0.1@arra.example.test', 'http://localhost.example.test', 'http://0.0.0.0:47778', 'http://made-up.localhost', 'not an address'];
 
   test.each(away)('%s: the trace of a named space is refused before any request, nothing is stored', async (address) => {
     const sent = captured();
@@ -91,6 +91,25 @@ describe('the process\'s own token', () => {
     expect(await tokenIn({ id: 'green' }, 'blue')).toBeUndefined();
     expect(await tokenIn({ id: 'blue' }, undefined)).toBeUndefined();
     expect(await tokenIn({ id: 'default' }, undefined)).toBeUndefined();
+  });
+
+  test('ORACLE_TENANT names it too, after ORACLE_TENANT_ID, as core reads them', async () => {
+    const sent = captured();
+    for (const [tenantId, tenant] of [[undefined, 'Blue'], ['  ', 'blue'], ['green', 'blue']]) {
+      undo.push(withEnv({ ...clean, ORACLE_TENANT_ID: tenantId, ORACLE_TENANT: tenant, ORACLE_TENANT_TOKEN: 'made-up-own' }));
+      await coreTrace({ query: 'q' }, { id: 'blue' });
+    }
+    expect(sent.map((s) => s.headers['x-oracle-tenant-token'])).toEqual(['made-up-own', 'made-up-own', undefined]);
+  });
+
+  test('a space only named by argument: still no token, and the refusal says why', async () => {
+    const fake = fakeCore(true);
+    undo.push(fake.stop, withEnv({ ...clean, ORACLE_HTTP_URL: fake.url, ORACLE_TENANT_TOKEN: 'made-up-own' }));
+    const result = await oracleDig(ctxFor(freshDb(), 'blue', { ...body, tenant: 'blue' })) as any;
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('ORACLE_TENANT_TOKEN was not sent');
+    expect(result.error).not.toContain('made-up-own');
+    expect(fake.seen.map((s) => s.token)).toEqual([null]);
   });
 
   test('never replaces the token the caller showed', async () => {
