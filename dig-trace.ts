@@ -1,7 +1,7 @@
 // dig-trace.ts: turns an oracle_trace result into GitHub evidence rows. Copied from core's trace-bridge.ts; the one
 // change is where the trace comes from: dig-core.ts (arra's REST routes) instead of an import of core's tools/trace module.
 // The `handlers` argument stays injectable, so the tests need no server.
-import { coreTrace, coreTraceList, type CreateTraceInput, type ListTracesInput, type TraceJson } from './dig-core.ts';
+import { coreTrace, coreTraceList, type CreateTraceInput, type ListTracesInput, type TraceJson, type TraceSpace } from './dig-core.ts';
 import type { InsertEvidenceInput } from './dig-types.ts';
 
 export type { CreateTraceInput, ListTracesInput } from './dig-core.ts';
@@ -35,16 +35,14 @@ export interface TraceBridgeResult {
   evidenceRows: OracleFindingEvidenceInsert[];
 }
 
-export const defaultTraceBridgeHandlers: TraceBridgeHandlers = { handleTrace: (input) => coreTrace(input), handleTraceList: (input) => coreTraceList(input) };
-
-/** The same two calls, aborted when the handler's timeout passes (ctx.signal). */
-export function traceHandlersFor(signal?: AbortSignal): TraceBridgeHandlers {
-  return signal ? { handleTrace: (input) => coreTrace(input, process.env, signal), handleTraceList: (input) => coreTraceList(input, process.env, signal) } : defaultTraceBridgeHandlers;
+/** The two calls in one space, aborted when the handler's timeout passes (ctx.signal). */
+export function traceHandlersFor(space: TraceSpace, signal?: AbortSignal): TraceBridgeHandlers {
+  return { handleTrace: (input) => coreTrace(input, space, process.env, signal), handleTraceList: (input) => coreTraceList(input, space, process.env, signal) };
 }
 
 export async function bridgeTraceToGithubEvidence(
   input: TraceBridgeInput,
-  handlers: TraceBridgeHandlers = defaultTraceBridgeHandlers,
+  handlers: TraceBridgeHandlers,
 ): Promise<TraceBridgeResult> {
   const tracePayload = await handlers.handleTrace(input.trace);
   if (tracePayload.success === false) throw new Error(`oracle_trace failed: ${JSON.stringify(tracePayload)}`);

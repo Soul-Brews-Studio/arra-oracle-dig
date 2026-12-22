@@ -1,8 +1,9 @@
 // dig-input.ts: reads what a caller sent (an MCP argument object, a POST body or a GET query) into typed rows.
 // Copied from core's src/plugins/oracle-dig/index.ts: the same names for the same fields, the same defaults
 // (confidence words, as_of_ts = now), the same error strings. One change: the tenant a write lands in, when the caller
-// names none, is the host's (ctx.host.tenant, which is 'default' when no tenant is active, as before).
+// names none, is the caller's space (dig-space.ts); naming another space is refused.
 import type { PluginHost } from './plugin-sdk.d.ts';
+import { DigRefusal } from './dig-space.ts';
 import type { DigTrace } from './dig-trace.ts';
 import type { OracleSessionsOptions, OracleSessionsResult } from './dig-sessions.ts';
 import type { InsertEvidenceInput, InsertFindingInput, ListFindingsInput } from './dig-types.ts';
@@ -20,11 +21,6 @@ export type PluginContext = {
   host?: PluginHost;
   signal?: AbortSignal;
 };
-
-/** The tenant of the caller: the host's (the MCP server runs a tool inside the caller's tenant), 'default' when there is none. */
-export function hostTenant(ctx: PluginContext): string {
-  return ctx.host?.tenant?.id() ?? 'default';
-}
 
 const CONFIDENCE: Record<string, number> = { high: 0.9, confirmed: 0.9, medium: 0.6, plausible: 0.6, low: 0.3 };
 const KINDS = new Set(['github', 'session', 'oracle-msg', 'web']);
@@ -85,11 +81,14 @@ function nested(record: JsonRecord, key: string): JsonRecord {
   return isRecord(record[key]) ? record[key] as JsonRecord : {};
 }
 
-/** `tenant`: what a write uses when the arguments name no tenantId / tenant_id (core: always 'default'). */
-export function findingInput(raw: JsonRecord, id: string, tenant = 'default'): InsertFindingInput {
+/** `tenant`: the caller's space, where the finding is stored. A tenantId / tenant_id in the arguments may only repeat it. */
+export function findingInput(raw: JsonRecord, id: string, tenant: string): InsertFindingInput {
+  for (const named of [text(raw.tenantId), text(raw.tenant_id)]) {
+    if (named && named.toLowerCase() !== tenant.toLowerCase()) throw new DigRefusal('a finding is stored in the caller\'s own space: tenantId may not name another one');
+  }
   return {
     id,
-    tenantId: text(raw.tenantId) ?? text(raw.tenant_id) ?? tenant,
+    tenantId: tenant,
     subject: required(raw.subject, 'subject'),
     relation: text(raw.relation),
     object: text(raw.object),

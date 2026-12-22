@@ -1,6 +1,6 @@
 {
   "name": "oracle-dig",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Provenance-first oracle_dig findings store with trace and local session evidence. Owns oracle_findings and oracle_finding_evidence (adopted from core, rows stay).",
   "entry": "./index.ts",
   "sdk": "^0.2.0",
@@ -104,7 +104,7 @@
       "handler": "oracleSessionsTool",
       "group": "dig",
       "enabled": true,
-      "readOnly": true,
+      "readOnly": false,
       "enabledByDefault": true,
       "timeoutMs": 30000
     }

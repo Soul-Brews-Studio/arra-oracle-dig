@@ -7,7 +7,8 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { coreDb, loadPlugin, sessionRoot, startTraceServer, tempDir } from './rig.ts';
 import { manifest } from './helpers.ts';
-import { oracleDigApiRoute } from '../index.ts';
+import { withEnv } from './fake-host.ts';
+import { oracleDigApiRoute, oracleSessionsTool } from '../index.ts';
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 const CLOCK = /"(createdAt|updatedAt|created_at|updated_at)":\s*("[^"]*"|\d+)/g; // an ISO string stays a string: "<clock>" vs <clock>
@@ -15,8 +16,11 @@ const mask = (text: string, keys: string[] = []) => keys.reduce((out, key) => ou
 const golden: Array<{ step: any; answer: string }> = await Bun.file(join(import.meta.dir, 'golden/scenario.json')).json();
 
 let server: { url: string; stop: () => void };
-beforeAll(async () => { server = await startTraceServer(); process.env.ORACLE_HTTP_URL = server.url; });
-afterAll(() => { server.stop(); });
+// Sessions are the owner's now (dig-space.ts): the replay is the owner, with a made-up master key.
+const owner = { authorization: 'Bearer made-up-key' };
+let undo: () => void;
+beforeAll(async () => { server = await startTraceServer(); undo = withEnv({ ORACLE_HTTP_URL: server.url, ARRA_API_KEY: 'made-up-key' }); });
+afterAll(() => { server.stop(); undo(); });
 
 test('the golden scenario is not empty: writes of every kind, errors, and reads', () => {
   expect(golden.length).toBeGreaterThan(20);
@@ -34,23 +38,27 @@ test('replayed against the plugin alone, every step answers the recorded status 
   for (const { step, answer } of golden) {
     const post = step.post === undefined ? undefined : JSON.parse(JSON.stringify(step.post).replaceAll('<root>', root));
     let got: string;
-    if (step.tool) got = JSON.stringify(await runtime.callMcpTool(step.tool, post));
+    // a tool call cannot show the owner, so the recorded oracle_sessions answers are asked with the owner's request
+    if (step.tool === 'oracle_sessions') got = JSON.stringify(await oracleSessionsTool({ source: 'api', plugin: 'oracle-dig', body: post, request: new Request('http://local/x', { headers: owner }) }));
+    else if (step.tool) got = JSON.stringify(await runtime.callMcpTool(step.tool, post));
     else if (step.get !== undefined) { const r = await app.handle(new Request(`http://local/api/plugins/oracle-dig${step.get}`)); got = `${r.status} ${await r.text()}`; }
-    else { const r = await app.handle(new Request('http://local/api/plugins/oracle-dig', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(post) })); got = `${r.status} ${await r.text()}`; }
+    else { const r = await app.handle(new Request('http://local/api/plugins/oracle-dig', { method: 'POST', headers: { 'content-type': 'application/json', ...owner }, body: JSON.stringify(post) })); got = `${r.status} ${await r.text()}`; }
     got = mask(got.replaceAll(root, '<root>'), step.as);
     if (got !== answer) mismatches.push(`${JSON.stringify(step).slice(0, 120)}\n  want ${answer.slice(0, 200)}\n  got  ${got.slice(0, 200)}`);
     await Bun.sleep(3);
   }
   expect(mismatches).toEqual([]);
   const rows = mask(JSON.stringify(['oracle_findings', 'oracle_finding_evidence', 'trace_log'].map((t) => sqlite.prepare(`SELECT * FROM ${t} ORDER BY ${t === 'oracle_findings' ? 'subject' : 'id'}`).all())), ['as_of_ts']);
-  expect(rows).toBe((await Bun.file(join(import.meta.dir, 'golden/rows.txt')).text()).trim());
+  // newer arra has trace_log.created_by (NULL for a route's trace); the recorded rows are older than the column
+  expect(rows.replaceAll(',"created_by":null', '')).toBe((await Bun.file(join(import.meta.dir, 'golden/rows.txt')).text()).trim());
   expect(rows.match(/"subject"/g)!.length).toBeGreaterThan(5);
 });
 
 test('the tools and the route are core\'s declarations: names, schemas, descriptions, handlers, flags (the plugin only adds timeoutMs)', async () => {
   const core = await Bun.file(join(import.meta.dir, 'golden/core-manifest.json')).json();
   const noTimeout = (list: any[]) => list.map(({ timeoutMs, ...rest }) => rest);
-  expect(noTimeout(manifest.mcpTools)).toEqual(core.mcpTools);
+  // one change on purpose: oracle_sessions is no longer readOnly, so a read-only member does not see it
+  expect(noTimeout(manifest.mcpTools)).toEqual(core.mcpTools.map((t: any) => t.name === 'oracle_sessions' ? { ...t, readOnly: false } : t));
   expect(noTimeout(manifest.apiRoutes)).toEqual(core.apiRoutes);
   for (const entry of [...manifest.mcpTools, ...manifest.apiRoutes]) expect(entry.timeoutMs).toBe(30000);
 });

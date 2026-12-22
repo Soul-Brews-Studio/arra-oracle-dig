@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ARRA_DIR, arra, hostDbOf, migrationStatements, root } from './helpers.ts';
 import { coreDb, loadPlugin, tempDir } from './rig.ts';
+import { fakeTenant } from './fake-host.ts';
 import { getFinding, insertEvidence, insertFinding } from '../dig-store.ts';
 
 const DIG = ['oracle_findings', 'oracle_finding_evidence'];
@@ -81,7 +82,7 @@ describe('the foreign key survives adoption (arra\'s own host.db, write: ["db"])
     const finding = insertFinding(db, { subject: 'cascade', dugBy: 'a', asOfTs: 1, confidence: 0.5 });
     insertEvidence(db, { findingId: finding.id, kind: 'web', webUrl: 'https://one.test' });
     insertEvidence(db, { findingId: finding.id, kind: 'session', sessionId: 's1' });
-    expect(getFinding(db, finding.id)?.evidence).toHaveLength(2);
+    expect(getFinding(db, finding.id, fakeTenant('default').where)?.evidence).toHaveLength(2);
     expect(() => insertEvidence(db, { findingId: 'missing', kind: 'web', webUrl: 'https://example.test' })).toThrow(/FOREIGN KEY|constraint/i);
 
     db.run('DELETE FROM oracle_findings WHERE id = ?', [finding.id]);

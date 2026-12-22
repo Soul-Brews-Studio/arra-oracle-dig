@@ -5,8 +5,10 @@ import { Database } from 'bun:sqlite';
 import { join } from 'node:path';
 import { hostDbOf, migrationStatements } from './helpers.ts';
 import { tempDir } from './rig.ts';
+import { fakeTenant } from './fake-host.ts';
 import { getFinding, insertEvidence, insertFinding, listFindings } from '../dig-store.ts';
 
+const own = fakeTenant('default').where;
 const open: Database[] = [];
 afterEach(() => { while (open.length) open.pop()!.close(); });
 function freshDb() {
@@ -34,7 +36,7 @@ describe('insertFinding and insertEvidence', () => {
     expect(Object.keys(finding)).toEqual(['id', 'tenantId', 'subject', 'relation', 'object', 'dugBy', 'asOfTs', 'asOfCommit', 'confidence', 'topic',
       'frictionScore', 'commissionedBy', 'iterations', 'createdAt', 'updatedAt']);
     expect(github).toMatchObject({ id: 1, tenantId: 'default', kind: 'github', githubRepo: 'digger-oracle', githubLine: 12, commit: 'abc123', webUrl: null });
-    const loaded = getFinding(db, finding.id);
+    const loaded = getFinding(db, finding.id, own);
     expect(loaded?.evidence.map((row) => row.kind)).toEqual(['github', 'session']);
     expect(loaded?.evidence.map((row) => row.id)).toEqual([1, 2]);
   });
@@ -48,7 +50,7 @@ describe('insertFinding and insertEvidence', () => {
     expect(() => insertFinding(db, { ...ok, confidence: Infinity })).toThrow('confidence is required');
     expect(() => insertEvidence(db, { findingId: ' ', kind: 'web' })).toThrow('findingId is required');
     expect(() => insertEvidence(db, { findingId: 'missing', kind: 'web', webUrl: 'https://example.test' })).toThrow(/FOREIGN KEY|constraint/i);
-    expect(getFinding(db, 'missing')).toBeNull();
+    expect(getFinding(db, 'missing', own)).toBeNull();
   });
 
   test('the cascade: deleting a finding removes its evidence, and the eight indexes exist', () => {
@@ -70,30 +72,30 @@ describe('listFindings', () => {
     insertFinding(db, { ...base, subject: 'oracle_trace primitive', relation: 'feeds', object: 'oracle_dig', confidence: 0.7, topic: 'trace' });
     insertFinding(db, { ...base, dugBy: '[m5:other]', subject: 'unrelated', relation: 'has', object: 'notes', confidence: 0.9, topic: 'schema' });
 
-    expect(listFindings(db, { subject: 'oracle_', dug_by: '[m5:digger]' }).total).toBe(2);
-    expect(listFindings(db, { topic: 'schema', confidence: 0.9 }).total).toBe(2);
-    expect(listFindings(db, { dugBy: '[m5:digger]', confidence: 0.7 }).findings[0].subject).toBe('oracle_trace primitive');
-    expect(listFindings(db, { limit: 1, offset: 0 }).hasMore).toBe(true);
-    expect(listFindings(db, { limit: 2, offset: 2 })).toMatchObject({ total: 3, hasMore: false });
-    expect(listFindings(db, {}).findings).toHaveLength(3);
+    expect(listFindings(db, own, { subject: 'oracle_', dug_by: '[m5:digger]' }).total).toBe(2);
+    expect(listFindings(db, own, { topic: 'schema', confidence: 0.9 }).total).toBe(2);
+    expect(listFindings(db, own, { dugBy: '[m5:digger]', confidence: 0.7 }).findings[0].subject).toBe('oracle_trace primitive');
+    expect(listFindings(db, own, { limit: 1, offset: 0 }).hasMore).toBe(true);
+    expect(listFindings(db, own, { limit: 2, offset: 2 })).toMatchObject({ total: 3, hasMore: false });
+    expect(listFindings(db, own, {}).findings).toHaveLength(3);
   });
 
   test('limit is clamped to 1..100 and offset to 0..10000, a non-number falls back to 20 and 0', () => {
     const db = freshDb();
     for (let i = 0; i < 25; i++) insertFinding(db, { subject: `s${i}`, dugBy: 'd', asOfTs: 1, confidence: 0.5, updatedAt: i });
-    expect(listFindings(db, { limit: 0 }).findings).toHaveLength(1);
-    expect(listFindings(db, { limit: 1000 }).findings).toHaveLength(25);
-    expect(listFindings(db, { limit: Number.NaN }).findings).toHaveLength(20);
-    expect(listFindings(db, { offset: -3 }).findings[0].subject).toBe('s24'); // newest first
-    expect(listFindings(db, { limit: 1, offset: 99_999 }).findings).toHaveLength(0);
+    expect(listFindings(db, own, { limit: 0 }).findings).toHaveLength(1);
+    expect(listFindings(db, own, { limit: 1000 }).findings).toHaveLength(25);
+    expect(listFindings(db, own, { limit: Number.NaN }).findings).toHaveLength(20);
+    expect(listFindings(db, own, { offset: -3 }).findings[0].subject).toBe('s24'); // newest first
+    expect(listFindings(db, own, { limit: 1, offset: 99_999 }).findings).toHaveLength(0);
   });
 
   test('the upper bound of limit is 100, and topic and subject match as substrings', () => {
     const db = freshDb();
     for (let i = 0; i < 103; i++) insertFinding(db, { subject: `Subject ${i}`, topic: `topic-${i % 2}`, dugBy: 'd', asOfTs: 1, confidence: 0.5 });
-    expect(listFindings(db, { limit: 1000 })).toMatchObject({ total: 103, hasMore: true });
-    expect(listFindings(db, { limit: 1000 }).findings).toHaveLength(100);
-    expect(listFindings(db, { topic: 'opic-1' }).total).toBe(51);
-    expect(listFindings(db, { subject: 'subject 10' }).total).toBe(4); // LIKE is case-insensitive: 10, 100, 101, 102
+    expect(listFindings(db, own, { limit: 1000 })).toMatchObject({ total: 103, hasMore: true });
+    expect(listFindings(db, own, { limit: 1000 }).findings).toHaveLength(100);
+    expect(listFindings(db, own, { topic: 'opic-1' }).total).toBe(51);
+    expect(listFindings(db, own, { subject: 'subject 10' }).total).toBe(4); // LIKE is case-insensitive: 10, 100, 101, 102
   });
 });

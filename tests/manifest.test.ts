@@ -21,10 +21,10 @@ describe('plugin.json shape', () => {
     expect(manifest.apiRoutes).toEqual([{ path: '/api/plugins/oracle-dig', methods: ['GET', 'POST'], handler: 'oracleDigApiRoute', timeoutMs: 30000 }]);
   });
 
-  test('two MCP tools with the names, handlers, groups and honesty flags core has', () => {
+  test('two MCP tools with the names, handlers and groups core has; neither is readOnly', () => {
     expect(manifest.mcpTools.map((t: any) => [t.name, t.handler, t.group, t.readOnly])).toEqual([
       ['oracle_dig', 'oracleDig', 'dig', false],
-      ['oracle_sessions', 'oracleSessionsTool', 'dig', true],
+      ['oracle_sessions', 'oracleSessionsTool', 'dig', false],
     ]);
     for (const t of manifest.mcpTools) {
       expect(t.inputSchema.type).toBe('object');

@@ -43,6 +43,7 @@ describe('oracle dig trace bridge', () => {
 });
 
 describe('dig-core: arra\'s trace routes over HTTP', () => {
+  const space = { id: 'default' };
   const seen: Array<{ method: string; url: string; auth: string | null; body: string }> = [];
   let reply: (url: URL) => Response = () => new Response('{}');
   let server: ReturnType<typeof Bun.serve>;
@@ -68,42 +69,42 @@ describe('dig-core: arra\'s trace routes over HTTP', () => {
   test('coreTrace POSTs the trace as JSON to /api/traces with the bearer token, and answers the body', async () => {
     seen.length = 0;
     reply = () => Response.json({ success: true, trace_id: 't-1', depth: 0 }, { status: 201 });
-    const out = await coreTrace({ query: 'q', project: 'p' }, { ...env, ARRA_API_KEY: 'secret-key' });
+    const out = await coreTrace({ query: 'q', project: 'p' }, space, { ...env, ARRA_API_KEY: 'secret-key' });
     expect(out).toEqual({ success: true, trace_id: 't-1', depth: 0 });
     expect(seen).toEqual([{ method: 'POST', url: '/api/traces', auth: 'Bearer secret-key', body: '{"query":"q","project":"p"}' }]);
     seen.length = 0;
-    await coreTrace({ query: 'q' }, { ...env, ARRA_API_TOKEN: 'tok', ARRA_API_KEY: 'other' });
+    await coreTrace({ query: 'q' }, space, { ...env, ARRA_API_TOKEN: 'tok', ARRA_API_KEY: 'other' });
     expect(seen[0].auth).toBe('Bearer tok');
     seen.length = 0;
-    await coreTrace({ query: 'q' }, env);
+    await coreTrace({ query: 'q' }, space, env);
     expect(seen[0].auth).toBeNull();
   });
 
   test('coreTrace: an error status or success:false throws core\'s wording; an empty query never leaves the process', async () => {
     seen.length = 0;
     reply = () => Response.json({ success: false, error: 'Parent trace not found: x' }, { status: 404 });
-    await expect(coreTrace({ query: 'q' }, env)).rejects.toThrow('oracle_trace failed: {"success":false,"error":"Parent trace not found: x"}');
+    await expect(coreTrace({ query: 'q' }, space, env)).rejects.toThrow('oracle_trace failed: {"success":false,"error":"Parent trace not found: x"}');
     reply = () => new Response('<html>bad gateway</html>', { status: 502 });
-    await expect(coreTrace({ query: 'q' }, env)).rejects.toThrow('oracle_trace failed: {"error":"<html>bad gateway</html>"}');
+    await expect(coreTrace({ query: 'q' }, space, env)).rejects.toThrow('oracle_trace failed: {"error":"<html>bad gateway</html>"}');
     seen.length = 0;
-    await expect(coreTrace({ query: '  ' }, env)).rejects.toThrow("arra_trace requires field 'query'");
-    await expect(coreTrace(null as any, env)).rejects.toThrow('List recent traces');
+    await expect(coreTrace({ query: '  ' }, space, env)).rejects.toThrow("arra_trace requires field 'query'");
+    await expect(coreTrace(null as any, space, env)).rejects.toThrow('List recent traces');
     expect(seen).toEqual([]);
   });
 
   test('coreTraceList GETs /api/traces with the filters and reshapes rows into the MCP tool\'s snake_case', async () => {
     seen.length = 0;
     reply = () => Response.json({ traces: [{ traceId: 't-1', query: 'q', scope: 'project', depth: 0, fileCount: 1, commitCount: 2, issueCount: 3, status: 'raw', hasAwakening: false, createdAt: 1783814400000 }], total: 1, hasMore: false });
-    const out = await coreTraceList({ limit: 20, project: 'p', query: 'q', status: undefined }, env);
+    const out = await coreTraceList({ limit: 20, project: 'p', query: 'q', status: undefined }, space, env);
     expect(seen[0].url).toBe('/api/traces?query=q&project=p&limit=20');
     expect(JSON.stringify(out)).toBe('{"traces":[{"trace_id":"t-1","query":"q","scope":"project","depth":0,"file_count":1,"commit_count":2,"issue_count":3,"status":"raw","has_awakening":false,"created_at":"2026-07-12T00:00:00.000Z"}],"total":1,"has_more":false}');
-    await coreTraceList({}, env);
+    await coreTraceList({}, space, env);
     expect(seen[1].url).toBe('/api/traces');
     reply = () => Response.json({ error: 'Invalid status' }, { status: 400 });
-    await expect(coreTraceList({ status: 'bogus' }, env)).rejects.toThrow('oracle_trace_list failed: {"error":"Invalid status"}');
+    await expect(coreTraceList({ status: 'bogus' }, space, env)).rejects.toThrow('oracle_trace_list failed: {"error":"Invalid status"}');
   });
 
   test('arra not reachable: the error names the address', async () => {
-    await expect(coreTrace({ query: 'q' }, { ORACLE_HTTP_URL: 'http://127.0.0.1:1' })).rejects.toThrow('arra is not reachable at http://127.0.0.1:1');
+    await expect(coreTrace({ query: 'q' }, space, { ORACLE_HTTP_URL: 'http://127.0.0.1:1' })).rejects.toThrow('arra is not reachable at http://127.0.0.1:1');
   });
 });
